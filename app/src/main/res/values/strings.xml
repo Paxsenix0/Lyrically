@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lyrically</string>
+    <string name="ax_album_artwork" translatable="true">Album artwork</string>
+    <string name="ax_favorite_button" translatable="true">Favorite</string>
+    <string name="lyrics_cover_art_container_transition_name" translatable="false">lyrics_cover_art_container</string>
+    <string name="lyrics_cover_art_image_transition_name" translatable="false">lyrics_cover_art_image</string>
+    <string name="more_button" translatable="true">More</string>
+    <string name="no_lyrics_sub_message" translatable="true">No lyrics available</string>
+    <string name="search_hint" translatable="true">Search songs or paste link</string>
+    <string name="lyrics_text" translatable="true">Lyrics</string>
+    <string name="copy_text" translatable="true">Copy</string>
+    <string name="lyrics_synced_label" translatable="true">Synced</string>
+    <string name="lyrics_syllable_label" translatable="true">Syllable</string>
+    <string name="settings_text" translatable="true">Settings</string>
+    <string name="lyrics_written_by" translatable="true">Written by %1$s</string>
+    <string name="lyrics_written_by_prefix" translatable="true">Written by:</string>
+    <string name="lyrics_provided_by" translatable="true">Lyrics provided by %1$s</string>
+    <string name="lyrics_provided_local" translatable="true">Lyrics from local file</string>
+    <string name="lyrics_options_title" translatable="true">Lyrics options</string>
+    <string name="lyrics_customization_typography" translatable="true">Typography</string>
+    <string name="lyrics_custom_font_title" translatable="true">Custom font</string>
+    <string name="lyrics_custom_font_default" translatable="true">System default</string>
+    <string name="lyrics_custom_font_pick" translatable="true">Pick font</string>
+    <string name="lyrics_custom_font_clear" translatable="true">Clear custom font</string>
+    <string name="lyrics_custom_font_invalid" translatable="true">Unsupported or invalid font file (.ttf / .otf)</string>
+    <string name="lyrics_text_size_title" translatable="true">Text size</string>
+    <string name="lyrics_customization_effects" translatable="true">Word effects</string>
+    <string name="lyrics_lift_height_title" translatable="true">Word lift height</string>
+    <string name="lyrics_glow_intensity_title" translatable="true">Glow intensity</string>
+    <string name="lyrics_glow_threshold_title" translatable="true">Glow threshold</string>
+    <string name="lyrics_glow_threshold_desc" translatable="true">Minimum word duration to trigger emphasis glow</string>
+    <string name="lyrics_customization_motion" translatable="true">Animation &amp; curve</string>
+    <string name="lyrics_anim_duration_title" translatable="true">Scroll duration</string>
+    <string name="lyrics_anim_curve_title" translatable="true">Animation curve</string>
+    <string name="lyrics_anim_curve_hint" translatable="true">Drag handles to adjust curve, tap grid to preview</string>
+    <string name="lyrics_curve_preset_apple" translatable="true">Apple</string>
+    <string name="lyrics_curve_preset_snappy" translatable="true">Snappy</string>
+    <string name="lyrics_curve_preset_smooth" translatable="true">Smooth</string>
+    <string name="lyrics_curve_preset_expressive" translatable="true">Expressive</string>
+    <string name="lyrics_reset_defaults" translatable="true">Reset to default</string>
+    <string name="lyrics_reset_done" translatable="true">Reset lyrics customization to default</string>
+    <string name="lyrics_font_weight_title" translatable="true">Font weight</string>
+    <string name="lyrics_font_weight_regular" translatable="true">Regular</string>
+    <string name="lyrics_font_weight_medium" translatable="true">Medium</string>
+    <string name="lyrics_font_weight_bold" translatable="true">Bold</string>
+    <string name="lyrics_letter_spacing_title" translatable="true">Letter spacing</string>
+    <string name="lyrics_line_spacing_title" translatable="true">Line spacing</string>
+    <string name="lyrics_inactive_scale_title" translatable="true">Inactive line scale</string>
+    <string name="lyrics_anchor_position_title" translatable="true">Active line position</string>
+    <string name="lyrics_lift_stiffness_title" translatable="true">Lift spring stiffness</string>
+    <string name="lyrics_pop_scale_title" translatable="true">Emphasis pop scale</string>
+    <string name="lyrics_sweep_feather_title" translatable="true">Sweep feather softness</string>
+    <string name="lyrics_inactive_opacity_title" translatable="true">Inactive line opacity</string>
+    <string name="lyrics_wave_stagger_title" translatable="true">Wave cascade stagger</string>
+    <string name="lyrics_customization_visuals" translatable="true">Background &amp; display</string>
+    <string name="lyrics_bg_animated_title" translatable="true">Animated mesh background</string>
+    <string name="lyrics_bg_animated_desc" translatable="true">Slowly swirl and warp album artwork behind lyrics</string>
+    <string name="lyrics_bg_saturation_title" translatable="true">Background vibrancy</string>
+    <string name="lyrics_keep_screen_on_title" translatable="true">Keep screen on</string>
+    <string name="lyrics_keep_screen_on_desc" translatable="true">Prevent screen sleep while lyrics are playing</string>
+    <string name="lyrics_show_credits_title" translatable="true">Show credits &amp; provider</string>
+    <string name="lyrics_show_credits_desc" translatable="true">Display songwriter credits and provider at the bottom</string>
+    <string name="lyrics_blur_title" translatable="true">Lyrics blur</string>
+    <string name="lyrics_blur_desc" translatable="true">Softly blur inactive lines for depth of field</string>
+    <string name="lyrics_blur_strength_title" translatable="true">Blur strength</string>
+    <string name="dark_theme_text" translatable="true">Dark theme</string>
+    <string name="light_theme_text" translatable="true">Light theme</string>
+    <string name="theme_system_text" translatable="true">System</string>
+    <string name="theme_light_text" translatable="true">Light</string>
+    <string name="theme_dark_text" translatable="true">Dark</string>
+    <string name="change_source_text" translatable="true">Change lyrics provider</string>
+    <string name="change_font_text" translatable="true">Change font</string>
+    <string name="change_language_text" translatable="true">Change language</string>
+    <string name="language_text" translatable="true">Language</string>
+    <string name="about_text" translatable="true">About</string>
+    <string name="your_fonts_text" translatable="true">Your fonts</string>
+    <string name="improve_translations_text" translatable="true">Improve translations</string>
+    <string name="version_text" translatable="true">Version</string>
+    <string name="your_songs_text" translatable="true">Your songs</string>
+    <string name="filters_text" translatable="true">Filters</string>
+    <string name="online_songs_text" translatable="true">Online songs</string>
+    <string name="offline_songs_text" translatable="true">Offline songs</string>
+    <string name="show_explicit_songs_text" translatable="true">Show explicit songs</string>
+    <string name="show_songs_without_lrc_text" translatable="true">Only show songs without lyrics</string>
+    <string name="no_lyrics_found_label" translatable="true">No lyrics found</string>
+    <string name="formats_label" translatable="true">Formats</string>
+    <string name="download_text" translatable="true">Download</string>
+    <string name="copied_message" translatable="true">Copied to Clipboard</string>
+    <string name="lyrics_saved_message" translatable="true">Lyrics saved!</string>
+    <string name="telegram_text" translatable="false">Telegram</string>
+    <string name="switch_source_info_text" translatable="true">Hey! Just a note: after you change the lyrics source, please search for the music again!</string>
+    <string name="exclude_folders_text" translatable="true">Exclude folders</string>
+    <string name="excluded_folders_text" translatable="true">Excluded folders</string>
+    <string name="folders_to_exclude_text" translatable="true">Folders to exclude</string>
+    <string name="songs_text" translatable="true">songs</string>
+    <string name="theme_text" translatable="true">Theme</string>
+    <string name="source_text" translatable="true">Lyrics Configuration</string>
+    <string name="font_text" translatable="true">Font</string>
+    <string name="introduction_app_title" translatable="true">Welcome to Lyrically</string>
+    <string name="introduction_app_subtitle" translatable="true">Here you can find the lyrics of your favorite songs in different formats and extensions.</string>
+    <string name="introduction_app_button_text" translatable="true">Get Started</string>
+    <string name="introduction_permission_title" translatable="true">We need some permissions.</string>
+    <string name="introduction_permission_title_half" translatable="true">permissions.</string>
+    <string name="introduction_permission_audio_text" translatable="true">Music &amp; Audio</string>
+    <string name="introduction_permission_button_text" translatable="true">Next</string>
+    <string name="embed_text" translatable="true">Embed</string>
+    <string name="sort_text" translatable="true">Sort</string>
+    <string name="no_text" translatable="true">No</string>
+    <string name="yes_text" translatable="true">Yes</string>
+    <string name="cancel_text" translatable="true">Cancel</string>
+    <string name="close_text" translatable="true">Close</string>
+    <string name="batch_download_text" translatable="true">Batch download lyrics</string>
+    <string name="batch_download_subtitle" translatable="true">You\'re about to download lyrics for %s songs, overwriting any existing lyrics. This batch process might be less accurate than downloading individually. Do you want to proceed?</string>
+    <string name="downloading_lyrics_text" translatable="true">Downloading lyrics...</string>
+    <string name="song_name_text" translatable="true">Song name: %1$s</string>
+    <string name="progress_text" translatable="true">Progress: %1$d/%2$d (%3$d%%)</string>
+    <string name="success_failed_progress_text" translatable="true">Success: %1$d, No lyrics: %2$d, Failed: %3$d</string>
+    <string name="download_complete_text" translatable="true">Download complete</string>
+    <string name="success_text" translatable="true">Success: %1$d</string>
+    <string name="failed_text" translatable="true">Failed: %1$d</string>
+    <string name="selected_text" translatable="true">%1$d selected</string>
+    <string name="keep_the_app_open_text" translatable="true">Please keep the app open, as this process might take some time to complete. Closing the app could interrupt the task.</string>
+    <string name="title_text" translatable="true">Title</string>
+    <string name="artist_text" translatable="true">Artist</string>
+    <string name="album_text" translatable="true">Album</string>
+    <string name="year_text" translatable="true">Year</string>
+    <string name="duration_text" translatable="true">Duration</string>
+    <string name="date_added_text" translatable="true">Date added</string>
+    <string name="date_modified_text" translatable="true">Date modified</string>
+    <string name="ascending_text" translatable="true">Ascending</string>
+    <string name="descending_text" translatable="true">Descending</string>
+
+    <string name="total_songs_text" translatable="true">%1$d songs</string>
+    <string name="one_song_text" translatable="true">1 song</string>
+    <string name="no_songs_text" translatable="true">No songs</string>
+    <string name="settings_appearance_text" translatable="true">Appearance</string>
+    <string name="pref_theme_desc" translatable="true">Light, dark, or follow the system</string>
+    <string name="pref_change_source_desc" translatable="true">Where lyrics are fetched from</string>
+    <string name="pref_show_explicit_desc" translatable="true">Include explicit songs in search results</string>
+    <string name="pref_show_without_lyrics_desc" translatable="true">List local songs that have no lyrics yet</string>
+    <string name="pref_exclude_folders_desc" translatable="true">Hide songs in folders you choose</string>
+    <string name="contributors_text" translatable="true">Contributors</string>
+    <string name="big_thanks_text" translatable="true">Big thanks to</string>
+    <string name="role_project_manager" translatable="true">Maintainer</string>
+    <string name="role_designer" translatable="true">Old Designer</string>
+    <string name="role_material_you" translatable="true">Helped me with design, THANK YOUUU</string>
+    <string name="now_playing_enable_text" translatable="true">Tap to show what\'s playing</string>
+    <string name="now_playing_label" translatable="true">Lyrically now playing access</string>
+    <string name="search_result_text" translatable="true">1 result</string>
+    <string name="search_results_text" translatable="true">%1$d results</string>
+    <string name="no_results_text" translatable="true">No results found</string>
+
+    <string name="loading_lyrics_text" translatable="true">Fetching lyrics…</string>
+    <string name="lyrics_unsynced_label" translatable="true">Unsynced</string>
+
+    <string name="batch_options_desc" translatable="true">Choose how lyrics are downloaded for %1$d songs. Existing lyrics may be overwritten.</string>
+    <string name="lyrics_type_label" translatable="true">Lyrics type</string>
+    <string name="format_label" translatable="true">Format</string>
+    <string name="mode_label" translatable="true">Mode</string>
+    <string name="format_lrc_text" translatable="false">LRC</string>
+    <string name="format_ttml_text" translatable="false">TTML</string>
+    <string name="start_text" translatable="true">Start</string>
+
+    <string name="scroll_to_top_text" translatable="true">Top</string>
+    <string name="selected_count_text" translatable="true">%1$d selected</string>
+    <string name="select_all_text" translatable="true">Select all</string>
+    <string name="deselect_all_text" translatable="true">Deselect all</string>
+    <string name="order_label" translatable="true">Order</string>
+
+    <string name="retry_text" translatable="true">Retry</string>
+    <string name="unsupported_message" translatable="true">Not supported for this track</string>
+    <string name="lyrics_save_failed_message" translatable="true">Failed to save lyrics</string>
+    <string name="no_local_file_to_embed" translatable="true">No matching local audio file found to embed</string>
+    <string name="embed_matched_local_hint" translatable="true">Matched local file: %1$s</string>
+    <string name="storage_permission_unavailable" translatable="true">Storage settings are unavailable on this device</string>
+    <string name="permission_denied_message" translatable="true">Permission is required to continue</string>
+    <string name="all_files_permission_optional" translatable="true">All Files Access (Optional)</string>
+    <string name="all_files_permission_desc" translatable="true">Needed to save .lrc files beside your music or embed lyrics</string>
+    <string name="debug_stopped_unexpectedly" translatable="true">The app stopped unexpectedly</string>
+    <string name="debug_no_error_details" translatable="true">No error details available.</string>
+    <string name="debug_restart" translatable="true">Restart</string>
+    <string name="clear_search_desc" translatable="true">Clear search</string>
+    <string name="overflow_menu_desc" translatable="true">More options</string>
+    <string name="sort_order_desc" translatable="true">Toggle sort order</string>
+    <string name="explicit_badge_desc" translatable="true">Explicit</string>
+    <string name="exclude_folder_action_desc" translatable="true">Toggle folder exclusion</string>
+    <string name="open_lyrics_viewer_desc" translatable="true">Open live lyrics</string>
+    <string name="format_txt_text" translatable="false">TXT</string>
+    <string name="skip_existing_lyrics_label" translatable="true">Skip songs with existing lyrics</string>
+    <string name="retry_failed_text" translatable="true">Retry failed</string>
+    <string name="fallback_providers_title" translatable="true">Provider priority</string>
+    <string name="fallback_providers_desc" translatable="true">Drag providers to set fallback order. The top enabled provider is used first.</string>
+    <string name="drag_handle_desc" translatable="true">Drag to reorder</string>
+    <string name="dynamic_color_title" translatable="true">Dynamic color</string>
+    <string name="dynamic_color_desc" translatable="true">Use Material You colors from your wallpaper</string>
+    <string name="prefer_local_lyrics_title" translatable="true">Prefer local lyrics in viewer</string>
+    <string name="prefer_local_lyrics_desc" translatable="true">Read existing sidecar or embedded lyrics before fetching online</string>
+    <string name="lyrics_source_local" translatable="true">Local</string>
+    <string name="lyrics_source_cache" translatable="true">Cached</string>
+    <string name="refresh_online_text" translatable="true">Refresh online</string>
+    <string name="apple_music_settings_title" translatable="true">Apple Music</string>
+    <string name="apple_region_title" translatable="true">Region (storefront)</string>
+    <string name="apple_region_desc" translatable="true">Storefront country used for Apple Music search and lyrics (e.g. us, id, jp)</string>
+    <string name="apple_region_hint" translatable="true">2-letter storefront code (e.g. us, id, jp)</string>
+    <string name="popular_regions_label" translatable="true">Popular regions</string>
+    <string name="apple_cookies_title" translatable="true">Custom cookies</string>
+    <string name="apple_cookies_desc" translatable="true">Fetch lyrics directly from Apple Music using your own media-user-token or Cookie header</string>
+    <string name="apple_cookies_hint" translatable="true">Paste media-user-token, Cookie header, or cookies.txt</string>
+    <string name="apple_cookies_configured" translatable="true">Custom cookies configured</string>
+    <string name="apple_cookies_not_set" translatable="true">Not configured</string>
+    <string name="apple_skip_cache_title" translatable="true">Skip API cache</string>
+    <string name="apple_skip_cache_desc" translatable="true">Bypass API cache to fetch fresh lyrics and update cached entries</string>
+    <string name="lyrics_provider_badge" translatable="true">%1$s</string>
+    <string name="local_file_badge" translatable="true">Local • %1$s</string>
+    <string name="matched_local_file_badge" translatable="true">Matched • %1$s</string>
+    <string name="checking_local_file_badge" translatable="true">Checking library…</string>
+    <string name="no_local_file_badge" translatable="true">Not in local library</string>
+    <string name="save_text" translatable="true">Save</string>
+    <string name="clear_text" translatable="true">Clear</string>
+    <string name="clear_lyrics_cache_title" translatable="true">Clear lyrics cache</string>
+    <string name="clear_lyrics_cache_desc" translatable="true">Remove cached synced lyrics stored for faster playback</string>
+    <string name="cache_cleared_message" translatable="true">Lyrics cache cleared</string>
+    <string name="edit_local_lyrics_text" translatable="true">View / Edit local lyrics</string>
+    <string name="delete_local_lyrics_text" translatable="true">Delete local lyrics</string>
+    <string name="offset_shift_label" translatable="true">Offset (ms)</string>
+    <string name="offset_button_label" translatable="true">Offset</string>
+    <string name="reset_text" translatable="true">Reset</string>
+    <string name="include_speaker_labels_title" translatable="true">Include speaker labels (v1/v2)</string>
+    <string name="include_speaker_labels_desc" translatable="true">Keep vocalist prefixes like v1: and v2: in LRC lyrics</string>
+    <string name="select_mode_text" translatable="true">Select</string>
+    <string name="unavailable_text" translatable="true">Unavailable</string>
+
+    <!-- Lyrics Editor -->
+    <string name="editor_open_button" translatable="true">Edit lyrics</string>
+    <string name="editor_title" translatable="true">Lyrics Editor</string>
+    <string name="editor_sync_title" translatable="true">Sync Lyrics</string>
+    <string name="editor_preview_title" translatable="true">Preview</string>
+    <string name="editor_section_audio" translatable="true">Audio</string>
+    <string name="editor_section_lyrics" translatable="true">Lyrics</string>
+    <string name="editor_section_options" translatable="true">Sync Options</string>
+    <string name="editor_pick_audio" translatable="true">Pick audio file</string>
+    <string name="editor_audio_helper" translatable="true">Matched local audio is ready. Tap below if you want to pick a different audio file.</string>
+    <string name="editor_lyrics_label" translatable="true">Lyrics (Plain text, LRC, or TTML)</string>
+    <string name="editor_lyrics_helper" translatable="true">Edit text or split syllables with | or -, mark background vocals with (parentheses) or bg:, and sections with [Verse] / [Chorus].</string>
+    <string name="editor_bg_badge" translatable="true">BG</string>
+    <string name="editor_edit_line_bg" translatable="true">Background vocal (ttm:role="x-bg")</string>
+    <string name="editor_edit_line_part" translatable="true">Song part (itunes:songPart)</string>
+    <string name="editor_part_none" translatable="true">None</string>
+    <string name="editor_offset_zero" translatable="true">Offset: 0ms</string>
+    <string name="editor_offset_value" translatable="true">Offset: %1$sms</string>
+    <string name="editor_opt_char_title" translatable="true">Character-by-character</string>
+    <string name="editor_opt_char_summary" translatable="true">Split every character as its own tap target (great for Japanese, Korean, or Chinese lyrics)</string>
+    <string name="editor_opt_duet_title" translatable="true">Duet mode (v1 / v2)</string>
+    <string name="editor_opt_duet_summary" translatable="true">Enable vocalist switching for left/right duet alignment</string>
+    <string name="editor_lyrics_required" translatable="true">Lyrics are required</string>
+    <string name="editor_lrc_required" translatable="true">No lyric lines found</string>
+    <string name="editor_audio_required" translatable="true">Please select an audio file first</string>
+    <string name="editor_start_sync" translatable="true">Start syncing</string>
+    <string name="editor_play" translatable="true">Play</string>
+    <string name="editor_pause" translatable="true">Pause</string>
+    <string name="editor_rewind_3s" translatable="true">Rewind 3 seconds</string>
+    <string name="editor_forward_3s" translatable="true">Forward 3 seconds</string>
+    <string name="editor_next_tap" translatable="true">Next</string>
+    <string name="editor_next_tap_preview" translatable="true">Next · %1$s</string>
+    <string name="editor_next_tap_done" translatable="true">All synced!</string>
+    <string name="editor_word_end" translatable="true">Word End</string>
+    <string name="editor_back_undo" translatable="true">Back</string>
+    <string name="editor_switch_vocalist" translatable="true">v1 / v2</string>
+    <string name="editor_preview_action" translatable="true">Preview</string>
+    <string name="editor_edit_line_title" translatable="true">Edit line</string>
+    <string name="editor_edit_line_hint" translatable="true">Use | or - to split syllables</string>
+    <string name="editor_clear_line" translatable="true">Clear timings</string>
+    <string name="editor_delete_line" translatable="true">Delete line</string>
+    <string name="editor_save_export" translatable="true">Save / Export</string>
+    <string name="editor_sync_progress" translatable="true">%1$d / %2$d lines synced</string>
+    <string name="editor_preview_line_label" translatable="true">Line %1$d / %2$d</string>
+    <string name="editor_preview_ready" translatable="true">%1$d / %2$d synced · Tap any line to jump</string>
+    <string name="editor_no_data" translatable="true">No lyric data</string>
+    <string name="dialog_leave_sync_title" translatable="true">Leave sync session?</string>
+    <string name="dialog_leave_sync_message" translatable="true">Your synced timings have not been saved yet.</string>
+    <string name="action_leave" translatable="true">Leave</string>
+    <string name="editor_export_download_elrc" translatable="true">Download Syllable LRC (.lrc)</string>
+    <string name="editor_export_download_lrc" translatable="true">Download Synced LRC (.lrc)</string>
+    <string name="editor_export_download_ttml" translatable="true">Download TTML (.ttml)</string>
+    <string name="editor_export_embed_elrc" translatable="true">Embed Syllable LRC into audio</string>
+    <string name="editor_export_embed_ttml" translatable="true">Embed TTML into audio</string>
+    <string name="editor_export_copy_elrc" translatable="true">Copy Syllable LRC</string>
+    <string name="editor_export_copy_ttml" translatable="true">Copy TTML</string>
+
+    <!-- Universal Translation & Romanization -->
+    <string name="translation_section_title" translatable="true">Translation &amp; Romanization</string>
+    <string name="translation_enable_title" translatable="true">Enable translations</string>
+    <string name="translation_enable_desc" translatable="true">Translate lyrics universally across all providers (LRC &amp; TTML)</string>
+    <string name="translation_target_lang_title" translatable="true">Target language</string>
+    <string name="translation_lrc_mode_title" translatable="true">Translation LRC output</string>
+    <string name="translation_lrc_mode_desc" translatable="true">Keep original + synced translation, or replace original lines</string>
+    <string name="lrc_mode_both_label" translatable="true">Both</string>
+    <string name="lrc_mode_replace_label" translatable="true">Replace</string>
+    <string name="romanization_enable_title" translatable="true">Enable romanization</string>
+    <string name="romanization_enable_desc" translatable="true">Offline pronunciation for Japanese, Korean, Chinese, Cyrillic, and more</string>
+    <string name="romanization_langs_title" translatable="true">Romanize languages</string>
+    <string name="romanization_langs_all" translatable="true">All languages</string>
+    <string name="romanization_lrc_mode_title" translatable="true">Romanization LRC output</string>
+    <string name="romanization_lrc_mode_desc" translatable="true">Keep original + romanization, or replace original text</string>
+    <string name="romanization_ttml_line_level_title" translatable="true">Line-level TTML romanization</string>
+    <string name="romanization_ttml_line_level_desc" translatable="true">Use plain line text instead of word-timed spans in TTML transliterations for wider player compatibility</string>
+    <string name="pure_black_title" translatable="true">Pure black</string>
+    <string name="pure_black_desc" translatable="true">Use true black background in dark theme for OLED displays</string>
+    <string name="share_find_lyrics_label" translatable="true">Find lyrics</string>
+    <string name="link_resolve_failed" translatable="true">Could not resolve song from link</string>
+    <string name="lyrics_viewer_translate_menu" translatable="true">Translation &amp; Pronunciation</string>
+    <string name="lyrics_show_pronunciation" translatable="true">Show Pronunciation</string>
+    <string name="lyrics_hide_pronunciation" translatable="true">Hide Pronunciation</string>
+    <string name="lyrics_show_translation" translatable="true">Show Translation</string>
+    <string name="lyrics_hide_translation" translatable="true">Hide Translation</string>
+    <string name="ja_dict_title" translatable="true">Japanese offline dictionary</string>
+    <string name="ja_dict_not_downloaded" translatable="true">Not downloaded (~13 MB) · Tap to download for offline Kanji</string>
+    <string name="ja_dict_downloaded" translatable="true">Downloaded (%1$s) · Tap to remove</string>
+    <string name="ja_dict_downloading" translatable="true">Downloading… %1$d%% (Tap to cancel)</string>
+    <string name="ja_dict_downloading_indeterminate" translatable="true">Downloading… (Tap to cancel)</string>
+    <string name="ja_dict_download_success" translatable="true">Japanese offline dictionary ready</string>
+    <string name="ja_dict_download_failed" translatable="true">Dictionary download failed: %1$s</string>
+    <string name="ja_dict_deleted" translatable="true">Japanese offline dictionary removed</string>
+    <string name="ja_dict_delete_confirm_title" translatable="true">Remove Japanese dictionary?</string>
+    <string name="ja_dict_delete_confirm_msg" translatable="true">Frees %1$s of storage. Online Kanji romanization will still work, and you can re-download it anytime.</string>
+    <string name="remove_text" translatable="true">Remove</string>
+    <string name="custom_lang_code_label" translatable="true">Custom ISO code…</string>
+    <string name="custom_lang_code_hint" translatable="true">e.g. en, id, es, zh-CN</string>
+    <string name="translation_provider_title" translatable="true">Translation engine</string>
+    <string name="translation_provider_desc" translatable="true">Google Translate is instant; AI produces more natural lyrics</string>
+    <string name="translation_provider_google" translatable="true">Google</string>
+    <string name="translation_provider_ai" translatable="true">AI (OpenAI)</string>
+    <string name="ai_config_title" translatable="true">AI provider settings</string>
+    <string name="ai_config_desc" translatable="true">Configure any OpenAI-compatible endpoint, API key, model, and prompt</string>
+    <string name="ai_base_url_label" translatable="true">Base URL</string>
+    <string name="ai_base_url_helper" translatable="true">Include /v1, do not include /chat/completions</string>
+    <string name="ai_api_key_label" translatable="true">API key</string>
+    <string name="ai_model_label" translatable="true">Model</string>
+    <string name="ai_system_prompt_label" translatable="true">System prompt</string>
+    <string name="ai_system_prompt_helper" translatable="true">Use {target_language} as placeholder</string>
+    <string name="ai_test_model" translatable="true">Test</string>
+    <string name="ai_testing_model" translatable="true">Testing model…</string>
+    <string name="ai_test_needs_config" translatable="true">Enter Base URL and Model first</string>
+    <string name="ai_test_ok" translatable="true">Reachable: %1$s</string>
+    <string name="ai_test_fail" translatable="true">Failed: %1$s</string>
+    <string name="ai_config_summary_ready" translatable="true">%1$s · Key configured</string>
+    <string name="ai_config_summary_no_key" translatable="true">%1$s · No API key</string>
+    <string name="editor_next_tap_preview_done" translatable="true">Preview lyrics</string>
+    <string name="lyrics_offset_section_title" translatable="true">Timing offset</string>
+    <string name="lyrics_offset_per_track_hint" translatable="true">Saved for this song · + earlier, − later</string>
+    <string name="lyrics_offset_reset_desc" translatable="true">Reset timing offset</string>
+    <string name="lyrics_offset_earlier" translatable="true">+%1$d ms (earlier)</string>
+    <string name="lyrics_offset_later" translatable="true">%1$d ms (later)</string>
+    <string name="lyrics_offset_zero" translatable="true">0 ms</string>
+
+    <plurals name="songs_count_plurals">
+        <item quantity="zero">No songs</item>
+        <item quantity="one">1 song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+
+    <plurals name="results_count_plurals">
+        <item quantity="zero">No results</item>
+        <item quantity="one">1 result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+</resources>

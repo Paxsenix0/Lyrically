@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/lyrics_view_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/lyrics_view_bg">
+
+    <com.paxsenix.lyrically.lyrics.view.LyricsBackgroundLayerView
+        android:id="@+id/lyrics_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/lyrics_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/lyrics_land_guideline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.39" />
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/lyrics_left_panel"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="24dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="16dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/lyrics_land_guideline"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/lyrics_thumbnail_container"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@string/ax_album_artwork"
+                android:transitionName="@string/lyrics_cover_art_container_transition_name"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardPreventCornerOverlap="false"
+                app:layout_constrainedHeight="true"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toTopOf="@id/lyrics_header"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHeight_max="240dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_chainStyle="packed"
+                app:layout_constraintWidth_max="240dp"
+                app:strokeColor="@color/rounded_image_stroke_color"
+                app:strokeWidth="1dp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/header_art"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/placeholder_small"
+                    android:transitionName="@string/lyrics_cover_art_image_transition_name" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:id="@+id/lyrics_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:clickable="true"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/lyrics_thumbnail_container"
+                app:layout_constraintWidth_max="280dp">
+
+                <LinearLayout
+                    android:id="@+id/text_metadata_container"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="4dp">
+
+                    <com.paxsenix.lyrically.lyrics.view.CustomTextView
+                        android:id="@+id/header_title"
+                        style="@style/BodyEmphasized"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="marquee"
+                        android:marqueeRepeatLimit="1"
+                        android:maxLines="1"
+                        android:scrollHorizontally="true"
+                        android:singleLine="true"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/player_vibrant_primary"
+                        android:textDirection="anyRtl" />
+
+                    <com.paxsenix.lyrically.lyrics.view.CustomTextView
+                        android:id="@+id/header_artist"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="@dimen/player_vibrant_secondary_alpha"
+                        android:ellipsize="marquee"
+                        android:marqueeRepeatLimit="1"
+                        android:maxLines="1"
+                        android:scrollHorizontally="true"
+                        android:singleLine="true"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/white"
+                        android:textDirection="anyRtl"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/list_favorite_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/ax_favorite_button"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_nowplaying_favorite"
+                    android:visibility="gone"
+                    app:tint="@color/lyrics_more_button_selector" />
+
+                <ImageView
+                    android:id="@+id/translations_button"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lyrics_viewer_translate_menu"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/selector_nowplaying_translations"
+                    android:visibility="gone"
+                    app:tint="@color/player_page_launcher_button_selector_light"
+                    app:tintMode="src_in" />
+
+                <ImageView
+                    android:id="@+id/list_left_icon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/more_button"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_nowplaying_more"
+                    app:tint="@color/lyrics_more_button_selector" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <FrameLayout
+            android:id="@+id/lyrics_stage"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:paddingEnd="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/lyrics_land_guideline"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <com.paxsenix.lyrically.lyrics.view.AlphaGradientFrameLayout
+                android:id="@+id/fading_edge_layout"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:gradient_edge="top|bottom"
+                app:gradient_size_top="28dp"
+                app:gradient_size_bottom="72dp">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/lyrics_recycler"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:scrollbarThumbVertical="@drawable/scrollbar_thumb_lyrics"
+                    android:scrollbars="vertical" />
+            </com.paxsenix.lyrically.lyrics.view.AlphaGradientFrameLayout>
+
+            <LinearLayout
+                android:id="@+id/loading_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.paxsenix.lyrically.ui.widget.SafeLoadingIndicator
+                    android:id="@+id/loading_indicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/error_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/error_message"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/no_results_text"
+                    android:textColor="@android:color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/retry_button"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/retry_text" />
+            </LinearLayout>
+        </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

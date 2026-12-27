@@ -1,0 +1,182 @@
+plugins {
+	id 'com.android.application'
+}
+
+android {
+	namespace = "com.paxsenix.lyrically"
+    
+	compileSdk = 36
+	// ndkVersion = "30.0.14904198"
+
+	defaultConfig {
+		applicationId = "com.paxsenix.lyrically"
+		minSdkVersion = 22
+		targetSdkVersion = 36
+		versionCode = 6
+		versionName = "1.6"
+		resourceConfigurations += ["en"]
+	}
+
+	buildFeatures {
+		buildConfig = true
+		viewBinding = true
+	}
+	
+	sourceSets {
+        main {
+            java.srcDirs += "src/extra/java"
+        }
+    }
+
+	signingConfigs {
+        def localProps = new Properties()
+        def localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localProps.load(new FileInputStream(localPropsFile))
+        }
+
+        def getSecret = { key ->
+            if (localProps[key] != null) return localProps[key]
+            else if (System.getenv(key) != null) return System.getenv(key)
+            else return null
+        }
+
+        def base64Key = getSecret("KEYSTORE_BASE64")
+        if (base64Key != null) {
+            release {
+                def tmpFile = file("$buildDir/tmp_keystore.jks")
+                tmpFile.parentFile.mkdirs()
+                tmpFile.bytes = Base64.decoder.decode(base64Key)
+                storeFile tmpFile
+                storePassword getSecret("KEYSTORE_PASSWORD")
+                keyAlias getSecret("KEY_ALIAS")
+                keyPassword getSecret("ALIAS_PASSWORD")
+            }
+            debug {
+                initWith release
+            }
+            preview {
+                initWith release
+            }
+        }
+    }
+
+	buildTypes {
+        debug {
+            debuggable = true
+            minifyEnabled = false
+            shrinkResources = false
+            if (signingConfigs.findByName("debug") != null) {
+                signingConfig = signingConfigs.debug
+            }
+        }
+
+        preview {
+            debuggable = false
+            minifyEnabled = false
+            shrinkResources = false
+            if (signingConfigs.findByName("preview") != null) {
+                signingConfig = signingConfigs.preview
+            }
+        }
+
+        release {
+            debuggable = false
+            minifyEnabled = true
+            shrinkResources = true
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.release
+            }
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+	
+	compileOptions {
+		coreLibraryDesugaringEnabled = true
+		sourceCompatibility = JavaVersion.VERSION_21
+		targetCompatibility = JavaVersion.VERSION_21
+	}
+
+	packaging {
+		jniLibs {
+			// Strip emulator-only x86/x86_64 native libs from universal APKs without conflicting with splits.abi
+			excludes += [
+				"**/x86/**",
+				"**/x86_64/**"
+			]
+		}
+		resources {
+			excludes += [
+				// Exclude Kuromoji's 13.3 MB IPADIC .bin dictionaries (downloaded on demand into filesDir)
+				"com/atilika/kuromoji/ipadic/*.bin",
+				"META-INF/CONTRIBUTORS.md",
+				"META-INF/LICENSE.md",
+				"META-INF/NOTICE.md",
+				"META-INF/DEPENDENCIES",
+				"META-INF/*.version",
+				"META-INF/kotlin-project-structure-metadata.json",
+				"META-INF/com/android/build/gradle/app-metadata.properties",
+				"DebugProbesKt.bin",
+				"kotlin/**",
+				"**/*.kotlin_builtins",
+				"**/*.kotlin_metadata"
+			]
+		}
+	}
+	
+	lint {
+        abortOnError = false
+        checkReleaseBuilds = true
+    }
+
+    splits {
+        abi {
+            enable = true
+            reset()
+            include "armeabi-v7a", "arm64-v8a"
+            universalApk = true
+        }
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.each { output ->
+            def abi = output.getFilter(com.android.build.OutputFile.ABI)
+            if (abi != null) {
+                output.outputFileName = "${variant.name}-${abi}.apk"
+            }
+        }
+    }
+}
+
+dependencies {
+	implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+
+	implementation libs.androidx.appcompat
+	implementation libs.androidx.activity
+	implementation libs.androidx.core
+	implementation libs.androidx.lifecycle.viewmodel
+	implementation libs.androidx.lifecycle.livedata
+	implementation libs.androidx.recyclerview
+	implementation libs.androidx.swiperefreshlayout
+	implementation libs.androidx.dynamicanimation
+	implementation libs.androidx.graphics.shapes
+	implementation libs.flexbox
+	implementation libs.material
+	implementation libs.glide
+	implementation libs.gson
+	implementation libs.okhttp
+	debugImplementation libs.okhttp.logging.interceptor
+	implementation libs.taglib
+	implementation libs.kuromoji.ipadic
+
+	coreLibraryDesugaring libs.desugar.jdk.libs
+
+	testImplementation libs.junit
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += [
+        "-Xlint:unchecked",
+        "-Xlint:deprecation"
+    ]
+}

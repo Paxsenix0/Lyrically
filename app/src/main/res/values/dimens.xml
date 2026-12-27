@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="list_item_gap">3dp</dimen>
+    <dimen name="default_padding">16dp</dimen>
+    <dimen name="widget_padding_8">8dp</dimen>
+    <dimen name="widget_padding_10">10dp</dimen>
+    <dimen name="corner_radius_s">5dp</dimen>
+    <dimen name="corner_radius_l">12dp</dimen>
+    <dimen name="lyrics_land_cover_margin">24dp</dimen>
+    <dimen name="lyrics_land_cover_max">420dp</dimen>
+    <dimen name="current_player_margin_top">32dp</dimen>
+    <dimen name="player_thumbnail_height">60dp</dimen>
+    <dimen name="lyrics_thumbnail_margin_right">8dp</dimen>
+
+    <dimen name="lyrics_line_text_size">34sp</dimen>
+    <dimen name="lyrics_line_secondary_text_size">22sp</dimen>
+    <dimen name="lyrics_line_writers_credits_text_size">22sp</dimen>
+    <dimen name="lyrics_line_margin_horiz">20dp</dimen>
+    <dimen name="lyrics_line_padding_horiz">32dp</dimen>
+    <dimen name="lyrics_text_padding_horiz">12dp</dimen>
+    <dimen name="lyrics_text_padding_top">2dp</dimen>
+    <dimen name="lyrics_text_padding_bottom">10dp</dimen>
+    <dimen name="lyrics_bg_lyrics_margin_top">22dp</dimen>
+    <dimen name="lyrics_line_between_line_spacing">32dp</dimen>
+    <item type="dimen" name="lyrics_karaoke_duet_line_width_percent">0.85</item>
+    <dimen name="lyrics_karaoke_emphasis_shadow_radius">5dp</dimen>
+    <dimen name="lyrics_karaoke_gradient_feather_width">30dp</dimen>
+    <dimen name="lyrics_karaoke_syllable_lift">-2dp</dimen>
+    <dimen name="lyrics_pronunciation_line_break_padding_vert">8dp</dimen>
+    <dimen name="smaller_margin_10">10dp</dimen>
+    <dimen name="smaller_margin_2">2dp</dimen>
+    <dimen name="line_divider_stroke">0.5dp</dimen>
+    <dimen name="padding_14">14dp</dimen>
+    <dimen name="lyrics_translations_menu_item_text_size">17sp</dimen>
+    <dimen name="lyrics_translations_popup_menu_elevation">2.5dp</dimen>
+    <dimen name="player_seekbar_padding_horizontal">32dp</dimen>
+    <dimen name="lyrics_vocal_attenuation_margin_bottom">24dp</dimen>
+    <dimen name="lyrics_instrumental_dot_size">10dp</dimen>
+    <dimen name="lyrics_instrumental_dot_margin_horiz">6dp</dimen>
+    <dimen name="lyrics_active_line_top_offset">30dp</dimen>
+
+    <dimen name="lyrics_list_padding_top">8dp</dimen>
+    <dimen name="lyrics_first_item_top_gap">40dp</dimen>
+    <dimen name="lyrics_list_padding_bottom">500dp</dimen>
+    <dimen name="lyrics_legacy_body_margin_bottom">11dp</dimen>
+    <item type="dimen" name="player_vibrant_secondary_alpha">0.45</item>
+</resources>

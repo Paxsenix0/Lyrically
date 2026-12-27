@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.paxsenix.lyrically.lyrics.view.CustomTextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pronunciation_word"
+    style="@style/Title3Emphasized"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:bufferType="normal"
+    android:ellipsize="none"
+    android:gravity="bottom"
+    android:singleLine="true"
+    android:textColor="@android:color/white"
+    android:textDirection="anyRtl"
+    android:textIsSelectable="false" />

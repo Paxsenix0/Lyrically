@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.paxsenix.lyrically.lyrics.view.CustomTextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lyrics_translations_menu_item"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:drawablePadding="@dimen/default_padding"
+    android:drawableTint="@color/white"
+    android:drawableTintMode="src_in"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/default_padding"
+    android:paddingVertical="@dimen/padding_14"
+    android:textColor="@color/white"
+    android:textSize="@dimen/lyrics_translations_menu_item_text_size" />

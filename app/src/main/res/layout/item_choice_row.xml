@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.paxsenix.lyrically.ui.widget.CheckableLinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/choice_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="2dp"
+    android:padding="6dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="@drawable/rv_ripple">
+
+    <TextView
+        android:id="@+id/choice_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:textSize="16sp"
+        android:textColor="?attr/colorOnSurface" />
+
+    <com.google.android.material.radiobutton.MaterialRadioButton
+        android:id="@+id/choice_radio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="false"
+        android:focusable="false" />
+
+</com.paxsenix.lyrically.ui.widget.CheckableLinearLayout>

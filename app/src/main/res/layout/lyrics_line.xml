@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/song_lyrics_line_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/lyrics_line_margin_horiz"
+    android:layout_marginEnd="@dimen/lyrics_line_margin_horiz"
+    android:background="@drawable/bg_lyrics_line_ripple"
+    android:paddingStart="@dimen/lyrics_text_padding_horiz"
+    android:paddingTop="@dimen/lyrics_text_padding_top"
+    android:paddingEnd="@dimen/lyrics_text_padding_horiz"
+    android:paddingBottom="@dimen/lyrics_text_padding_bottom">
+
+    <com.paxsenix.lyrically.lyrics.view.CustomTextView
+        android:id="@+id/song_lyrics_line"
+        style="@style/Title0Emphasized"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@android:color/white"
+        android:textDirection="anyRtl"
+        android:textIsSelectable="false"
+        android:textSize="@dimen/lyrics_line_text_size" />
+</FrameLayout>

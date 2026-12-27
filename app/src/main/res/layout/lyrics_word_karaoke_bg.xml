@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.paxsenix.lyrically.lyrics.view.CustomTextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/song_lyrics_bg_word"
+    style="@style/Title2ShortEmphasized"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:bufferType="normal"
+    android:ellipsize="none"
+    android:gravity="bottom"
+    android:singleLine="true"
+    android:textColor="@android:color/white"
+    android:textDirection="anyRtl"
+    android:textIsSelectable="false"
+    android:textSize="@dimen/lyrics_line_secondary_text_size" />

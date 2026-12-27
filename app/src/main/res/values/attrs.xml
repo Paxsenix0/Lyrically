@@ -1,0 +1,22 @@
+<resources>
+    <declare-styleable name="StatusBarScrimView">
+        <attr name="scrimColor" format="color|reference" />
+    </declare-styleable>
+
+    <attr name="customEllipsize" format="boolean" />
+    <attr name="explicitBadgeColor" format="color|reference" />
+    <attr name="favoriteBadgeColor" format="color|reference" />
+
+    <declare-styleable name="AlphaGradientFrameLayout">
+        <attr name="gradient_edge">
+            <flag name="top" value="0x1" />
+            <flag name="bottom" value="0x2" />
+            <flag name="left" value="0x4" />
+            <flag name="right" value="0x8" />
+        </attr>
+        <attr name="gradient_size_top" format="dimension" />
+        <attr name="gradient_size_bottom" format="dimension" />
+        <attr name="gradient_size_left" format="dimension" />
+        <attr name="gradient_size_right" format="dimension" />
+    </declare-styleable>
+</resources>

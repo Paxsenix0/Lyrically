@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/lyrics_line_margin_horiz"
+    android:layout_marginEnd="@dimen/lyrics_line_margin_horiz"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/lyrics_text_padding_horiz"
+    android:paddingTop="@dimen/lyrics_text_padding_top"
+    android:paddingEnd="@dimen/lyrics_text_padding_horiz"
+    android:paddingBottom="@dimen/lyrics_text_padding_bottom">
+
+    <com.paxsenix.lyrically.lyrics.view.CustomTextView
+        android:id="@+id/writers_credits_line"
+        style="@style/Title2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="@dimen/player_vibrant_secondary_alpha"
+        android:textAlignment="viewStart"
+        android:textColor="@color/white"
+        android:textDirection="anyRtl"
+        android:textSize="@dimen/lyrics_line_writers_credits_text_size" />
+
+    <com.paxsenix.lyrically.lyrics.view.CustomTextView
+        android:id="@+id/lyrics_provider_credit"
+        style="@style/Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:alpha="0.45"
+        android:textAlignment="viewStart"
+        android:textColor="@color/white"
+        android:textDirection="anyRtl"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

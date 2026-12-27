@@ -1,0 +1,172 @@
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/_coordinator"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/colorSurface"
+	android:transitionGroup="true">
+	<com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/_app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        android:fitsSystemWindows="true"
+        app:liftOnScrollColor="@null">
+        <com.google.android.material.appbar.CollapsingToolbarLayout
+            android:id="@+id/collapsingtoolbar1"
+            android:layout_height="?attr/collapsingToolbarLayoutLargeSize"
+            android:layout_width="match_parent"
+            app:contentScrim="?colorSurface"
+			android:paddingHorizontal="8dp"
+            app:expandedTitleTextAppearance="@style/ExpandedAppBarTextStyle"
+            app:expandedTitleSpacing="0dp"
+            app:collapsedTitleTextAppearance="@style/CollapsedAppBarTextStyle"
+            app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:elevation="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="8dp"
+                android:theme="@style/ThemeOverlay.Material3.Toolbar.CircleNavigationButton"
+                app:title="@string/about_text"
+                app:navigationIcon="@drawable/ic_arrow_back"
+                app:navigationIconTint="?attr/colorOnSurface"
+                app:layout_collapseMode="pin" />
+        </com.google.android.material.appbar.CollapsingToolbarLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+	<com.paxsenix.lyrically.ui.widget.SpringOverScrollRelativeLayout
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		app:layout_behavior="@string/appbar_scrolling_view_behavior">
+		<androidx.core.widget.NestedScrollView
+			android:id="@+id/linear2"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:clipToPadding="false"
+			android:overScrollMode="never">
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:paddingBottom="32dp">
+
+			<LinearLayout
+				android:id="@+id/linear10"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="16dp"
+				android:layout_marginEnd="16dp"
+				android:layout_marginTop="8dp"
+				android:padding="28dp"
+				android:gravity="center"
+				android:orientation="vertical"
+				android:background="@drawable/rounded_card">
+				<ImageView
+					android:id="@+id/imageview15"
+					android:layout_width="64dp"
+					android:layout_height="64dp"
+					android:importantForAccessibility="no"
+					android:src="@drawable/app_icon_without_bg"
+					android:scaleType="fitCenter"
+					app:tint="?attr/colorPrimary" />
+				<TextView
+					android:id="@+id/textview10"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="12dp"
+					android:text="@string/app_name"
+					android:textSize="26sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnSurface" />
+				<TextView
+					android:id="@+id/textview9"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="4dp"
+					android:text="@string/version_text"
+					android:textSize="14sp"
+					android:textColor="?attr/colorOnSurfaceVariant" />
+			</LinearLayout>
+
+			<TextView
+				style="@style/SettingsSectionHeader"
+				android:text="@string/contributors_text" />
+
+			<LinearLayout
+				android:id="@+id/alex"
+				style="@style/AboutPersonRow"
+				android:background="@drawable/rv_ripple_top">
+				<TextView style="@style/AboutPersonName" android:text="Alex (Paxsenix0)" />
+				<TextView style="@style/AboutPersonRole" android:text="@string/role_project_manager" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/jereee"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple">
+				<TextView style="@style/AboutPersonName" android:text="Jereee" />
+				<TextView style="@style/AboutPersonRole" android:text="@string/role_designer" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/grimmjow"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple_bottom">
+				<TextView style="@style/AboutPersonName" android:text="Grimmjow" />
+				<TextView style="@style/AboutPersonRole" android:text="@string/role_material_you" />
+			</LinearLayout>
+
+			<TextView
+				style="@style/SettingsSectionHeader"
+				android:text="@string/big_thanks_text" />
+
+			<LinearLayout
+				android:id="@+id/lambada10"
+				style="@style/AboutPersonRow"
+				android:background="@drawable/rv_ripple_top">
+				<TextView style="@style/AboutPersonName" android:text="Lambada10" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/kyant0"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple">
+				<TextView style="@style/AboutPersonName" android:text="Kyant0" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/lysy"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple">
+				<TextView style="@style/AboutPersonName" android:text="LySy (pxeemo)" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/lrcred"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple">
+				<TextView style="@style/AboutPersonName" android:text="lrc.red" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/gemini_neon"
+				style="@style/AboutPersonRow"
+				android:layout_marginTop="2dp"
+				android:background="@drawable/rv_ripple_bottom">
+				<TextView style="@style/AboutPersonName" android:text="Gemini Neon" />
+			</LinearLayout>
+
+		</LinearLayout>
+		</androidx.core.widget.NestedScrollView>
+	</com.paxsenix.lyrically.ui.widget.SpringOverScrollRelativeLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
