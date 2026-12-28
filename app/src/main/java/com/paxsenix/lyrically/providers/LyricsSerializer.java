@@ -104,6 +104,7 @@ public final class LyricsSerializer {
 	private static final Pattern TTML_BEFORE_P_CLOSE = Pattern.compile("\\s*\\r?\\n\\s*(</p>)");
 	private static final Pattern TTML_AFTER_XBG_OPEN = Pattern.compile("(<span\\b[^>]*ttm:role=\"x-bg\"[^>]*>)\\s*\\r?\\n\\s*");
 	private static final Pattern TTML_BEFORE_XBG_CLOSE = Pattern.compile("(</span>)\\s*\\r?\\n\\s*(</span>)");
+	private static final Pattern TTML_TRAILING_SPAN_SPACE_BEFORE_SPAN = Pattern.compile("([^\\s<>])\\s+(</span>)(?=\\s*<span\\b)");
 	private static final Pattern TTML_TRAILING_SPAN_SPACE = Pattern.compile("([^\\s<>])\\s+(</span>)");
 	private static final Pattern TTML_BETWEEN_SPANS = Pattern.compile("(</span>)\\s+(<span\\b)");
 	private static final Pattern TTML_HAS_XML_LANG = Pattern.compile("<tt\\b[^>]*\\bxml:lang=");
@@ -612,6 +613,7 @@ public final class LyricsSerializer {
 			p = TTML_BEFORE_P_CLOSE.matcher(p).replaceAll("$1");
 			p = TTML_AFTER_XBG_OPEN.matcher(p).replaceAll("$1");
 			p = TTML_BEFORE_XBG_CLOSE.matcher(p).replaceAll("$1$2");
+			p = TTML_TRAILING_SPAN_SPACE_BEFORE_SPAN.matcher(p).replaceAll("$1$2 ");
 			p = TTML_TRAILING_SPAN_SPACE.matcher(p).replaceAll("$1$2");
 			p = TTML_BETWEEN_SPANS.matcher(p).replaceAll("$1 $2");
 			matcher.appendReplacement(out, Matcher.quoteReplacement(p));

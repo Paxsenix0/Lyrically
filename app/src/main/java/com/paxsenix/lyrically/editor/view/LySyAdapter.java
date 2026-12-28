@@ -164,8 +164,18 @@ public final class LySyAdapter extends RecyclerView.Adapter<LySyAdapter.VH> {
                 isSelected ? activeWordIndex + 1 : -1);
         b.lyricLineView.setPlayheadMs(playheadMs);
 
-        b.cardLine.setOnClickListener(v -> callbacks.onLineClicked(position, line));
-        b.btnEditLine.setOnClickListener(v -> callbacks.onEditClicked(position, line));
+        b.cardLine.setOnClickListener(v -> {
+            int pos = h.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && pos < data.lines.size()) {
+                callbacks.onLineClicked(pos, data.lines.get(pos));
+            }
+        });
+        b.btnEditLine.setOnClickListener(v -> {
+            int pos = h.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && pos < data.lines.size()) {
+                callbacks.onEditClicked(pos, data.lines.get(pos));
+            }
+        });
     }
 
     @Override

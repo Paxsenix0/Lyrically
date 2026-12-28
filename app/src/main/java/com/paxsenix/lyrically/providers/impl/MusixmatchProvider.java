@@ -104,7 +104,7 @@ public class MusixmatchProvider implements LyricsProvider {
 
 			@Override
 			public void onHttpError(int statusCode, String body) {
-				HttpClient.runOnMain(() -> lyricsListener.onLyricsError("No lyrics found", isBatch));
+				HttpClient.runOnMain(() -> lyricsListener.onLyricsError(ProviderUtils.httpErrorMessage(statusCode), isBatch));
 			}
 
 			@Override

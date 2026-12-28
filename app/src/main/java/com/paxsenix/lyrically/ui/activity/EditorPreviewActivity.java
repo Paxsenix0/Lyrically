@@ -62,10 +62,15 @@ public final class EditorPreviewActivity extends AppCompatActivity {
     static String pendingTrackName;
     static String pendingAuthorName;
 
+    private static final String STATE_OFFSET_MS = "state_offset_ms";
+    private static final String STATE_AUDIO_POS = "state_audio_pos";
+
     private SyllableData data;
     private MediaPlayer player;
-    private Handler handler;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    @Nullable private BottomSheetDialog activeExportSheet;
+    private int pendingRestoreAudioPos = 0;
 
     private boolean userIsScrubbing = false;
     private boolean playing = false;
@@ -113,8 +118,11 @@ public final class EditorPreviewActivity extends AppCompatActivity {
             finish();
             return;
         }
+        if (savedInstanceState != null) {
+            appliedOffsetMs = savedInstanceState.getLong(STATE_OFFSET_MS, 0L);
+            pendingRestoreAudioPos = Math.max(0, savedInstanceState.getInt(STATE_AUDIO_POS, 0));
+        }
         data = pendingData;
-        handler = new Handler(Looper.getMainLooper());
 
         binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
@@ -178,7 +186,35 @@ public final class EditorPreviewActivity extends AppCompatActivity {
             }
         });
 
-        updatePlaybackPosition(0L, false);
+        updateOffsetLabel();
+        if (pendingRestoreAudioPos > 0) {
+            seekToMs(pendingRestoreAudioPos);
+            pendingRestoreAudioPos = 0;
+        } else {
+            updatePlaybackPosition(0L, false);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(STATE_OFFSET_MS, appliedOffsetMs);
+        int pos = 0;
+        if (player != null) {
+            try { pos = Math.max(0, player.getCurrentPosition()); } catch (IllegalStateException ignored) {}
+        }
+        outState.putInt(STATE_AUDIO_POS, pos);
+    }
+
+    private void updateOffsetLabel() {
+        if (appliedOffsetMs == 0L) {
+            binding.tvOffset.setText(R.string.editor_offset_zero);
+            binding.btnOffsetReset.setVisibility(View.GONE);
+        } else {
+            String sign = appliedOffsetMs > 0 ? "+" : "";
+            binding.tvOffset.setText(getString(R.string.editor_offset_value, sign + appliedOffsetMs));
+            binding.btnOffsetReset.setVisibility(View.VISIBLE);
+        }
     }
 
     @Override
@@ -326,14 +362,7 @@ public final class EditorPreviewActivity extends AppCompatActivity {
         if (data == null || deltaMs == 0L) return;
         data.shiftAllTimings(deltaMs);
         appliedOffsetMs += deltaMs;
-        if (appliedOffsetMs == 0L) {
-            binding.tvOffset.setText(R.string.editor_offset_zero);
-            binding.btnOffsetReset.setVisibility(View.GONE);
-        } else {
-            String sign = appliedOffsetMs > 0 ? "+" : "";
-            binding.tvOffset.setText(getString(R.string.editor_offset_value, sign + appliedOffsetMs));
-            binding.btnOffsetReset.setVisibility(View.VISIBLE);
-        }
+        updateOffsetLabel();
         long pos = 0L;
         if (player != null) {
             try { pos = player.getCurrentPosition(); } catch (IllegalStateException ignored) {}
@@ -367,7 +396,14 @@ public final class EditorPreviewActivity extends AppCompatActivity {
         labels.add(getString(R.string.editor_export_copy_ttml));
         actions.add(7);
 
+        if (activeExportSheet != null && activeExportSheet.isShowing()) {
+            activeExportSheet.dismiss();
+        }
         BottomSheetDialog sheet = new BottomSheetDialog(this, ThemeManager.getBottomSheetDialogTheme(this));
+        activeExportSheet = sheet;
+        sheet.setOnDismissListener(d -> {
+            if (activeExportSheet == sheet) activeExportSheet = null;
+        });
         BottomSheetEditorExportBinding sheetBinding = BottomSheetEditorExportBinding.inflate(getLayoutInflater());
         float density = getResources().getDisplayMetrics().density;
         int colorOnSurface = MaterialColors.getColor(sheetBinding.getRoot(), com.google.android.material.R.attr.colorOnSurface, -1);
@@ -506,7 +542,11 @@ public final class EditorPreviewActivity extends AppCompatActivity {
         super.onDestroy();
         playing = false;
         handler.removeCallbacks(tick);
-        ioExecutor.shutdownNow();
+        if (activeExportSheet != null && activeExportSheet.isShowing()) {
+            activeExportSheet.dismiss();
+        }
+        activeExportSheet = null;
+        ioExecutor.shutdown();
         if (player != null) {
             try { player.release(); } catch (Throwable ignored) {}
             player = null;

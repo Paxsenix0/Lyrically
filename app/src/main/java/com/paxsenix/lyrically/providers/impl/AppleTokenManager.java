@@ -22,7 +22,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * Scrapes and caches Apple Music's public web Bearer JWT token (matching {@code apple_music.rs}).
+ * Scrapes and caches Apple Music's public web Bearer JWT token
  */
 public class AppleTokenManager {
 
@@ -31,7 +31,7 @@ public class AppleTokenManager {
 	private static final String SCRAPE_USER_AGENT =
 			"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
 
-	private static final Pattern INDEX_JS_PATTERN = Pattern.compile("/assets/index~[^/\"']+\\.js");
+	private static final Pattern INDEX_JS_PATTERN = Pattern.compile("/assets/index~[^/\"'\\s<>]+\\.js");
 	private static final Pattern JWT_PATTERN = Pattern.compile("eyJ[A-Za-z0-9_=\\-]+\\.[A-Za-z0-9_=\\-]+\\.[A-Za-z0-9_=\\-]+");
 
 	private String cachedToken = null;
@@ -123,10 +123,20 @@ public class AppleTokenManager {
 				}
 
 				String indexJsUri = indexJsMatcher.group();
-				Request indexJsRequest = new Request.Builder()
-						.url(hostUrl + indexJsUri)
-						.header("User-Agent", SCRAPE_USER_AGENT)
-						.build();
+				Request indexJsRequest;
+				try {
+					indexJsRequest = new Request.Builder()
+							.url(hostUrl + indexJsUri)
+							.header("User-Agent", SCRAPE_USER_AGENT)
+							.build();
+				} catch (Throwable t) {
+					if (allowBetaFallback) {
+						fetchFromHost("https://beta.music.apple.com", false);
+					} else {
+						dispatchError(new Exception("Invalid Apple Music JS URL: " + t.getMessage(), t));
+					}
+					return;
+				}
 
 				ApiClient.getClient().newCall(indexJsRequest).enqueue(new Callback() {
 					@Override
@@ -140,38 +150,42 @@ public class AppleTokenManager {
 
 					@Override
 					public void onResponse(@NonNull Call call, @NonNull Response response) {
-						String indexJsBody;
-						try (Response res = response) {
-							if (!res.isSuccessful()) {
+						try {
+							String indexJsBody;
+							try (Response res = response) {
+								if (!res.isSuccessful()) {
+									if (allowBetaFallback) {
+										fetchFromHost("https://beta.music.apple.com", false);
+									} else {
+										dispatchError(new Exception("Apple Music JS failed (HTTP " + res.code() + ")"));
+									}
+									return;
+								}
+								ResponseBody body = res.body();
+								indexJsBody = body != null ? body.string() : "";
+							} catch (IOException e) {
 								if (allowBetaFallback) {
 									fetchFromHost("https://beta.music.apple.com", false);
 								} else {
-									dispatchError(new Exception("Apple Music JS failed (HTTP " + res.code() + ")"));
+									dispatchError(new Exception("Error reading Apple Music JS: " + e.getMessage(), e));
 								}
 								return;
 							}
-							ResponseBody body = res.body();
-							indexJsBody = body != null ? body.string() : "";
-						} catch (IOException e) {
-							if (allowBetaFallback) {
-								fetchFromHost("https://beta.music.apple.com", false);
-							} else {
-								dispatchError(new Exception("Error reading Apple Music JS: " + e.getMessage(), e));
-							}
-							return;
-						}
 
-						String chosen = chooseBestJwt(indexJsBody);
-						if (chosen == null) {
-							if (allowBetaFallback) {
-								fetchFromHost("https://beta.music.apple.com", false);
-							} else {
-								dispatchError(new Exception("Could not find Apple Music bearer token"));
+							String chosen = chooseBestJwt(indexJsBody);
+							if (chosen == null) {
+								if (allowBetaFallback) {
+									fetchFromHost("https://beta.music.apple.com", false);
+								} else {
+									dispatchError(new Exception("Could not find Apple Music bearer token"));
+								}
+								return;
 							}
-							return;
-						}
 
-						dispatchSuccess(chosen);
+							dispatchSuccess(chosen);
+						} catch (Throwable t) {
+							dispatchError(new Exception("Error parsing Apple Music JS: " + t.getMessage(), t));
+						}
 					}
 				});
 			}
@@ -184,11 +198,24 @@ public class AppleTokenManager {
 		while (m.find()) {
 			String candidate = m.group();
 			if (first == null) first = candidate;
-			if (candidate.contains("AMPWebPlay") || candidate.contains("WebPlayKid")) {
+			String decoded = decodeJwtPayload(candidate);
+			if (decoded.contains("AMPWebPlay") || decoded.contains("WebPlayKid")) {
 				return candidate;
 			}
 		}
 		return first;
+	}
+
+	private static String decodeJwtPayload(String jwt) {
+		try {
+			String[] parts = jwt.split("\\.");
+			if (parts.length < 2) return "";
+			byte[] bytes = android.util.Base64.decode(parts[1],
+					android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
+			return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+		} catch (Throwable ignored) {
+			return "";
+		}
 	}
 
 	private void dispatchSuccess(String token) {

@@ -225,6 +225,7 @@ public class MainActivity extends AppCompatActivity {
 	private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChangedListener = controllers -> refreshNowPlaying();
 	
 	private LyricsBottomSheet currentLyricsSheet;
+	private int lyricsRequestGeneration = 0;
 
 	private final SearchResultsAdapter.Listener searchResultsListener = result -> {
 		hideKeyboard(binding.edittext1);
@@ -235,9 +236,29 @@ public class MainActivity extends AppCompatActivity {
 		trackId = extractResultField(result, "id", "trackId");
 		String src = AppPreferences.getPrimarySource(this);
 		activeLyricsProviderKey = src;
+		final int reqGen = ++lyricsRequestGeneration;
 		HttpClient.cancelByTag("search");
+		HttpClient.cancelByTag("directly");
 		openLoadingLyricsSheet(src);
-		ProviderRouter.getProvider(src).getLyrics(result, "search", ProviderUtils.BASE_URL, lyricsResultListener);
+		ProviderRouter.getProvider(src).getLyrics(result, "search", ProviderUtils.BASE_URL, new LyricsResultListener() {
+			@Override
+			public void onLyricsSuccess(String typeData, String lyricsData, String ttmLyricsData, String appleJson, boolean isBatch) {
+				if (reqGen != lyricsRequestGeneration) return;
+				lyricsResultListener.onLyricsSuccess(typeData, lyricsData, ttmLyricsData, appleJson, isBatch);
+			}
+
+			@Override
+			public void onLyricsError(String error, boolean isBatch) {
+				if (reqGen != lyricsRequestGeneration) return;
+				lyricsResultListener.onLyricsError(error, isBatch);
+			}
+
+			@Override
+			public void onTrackDetailsExtracted(String tName, String aName, String rFileName, String tId) {
+				if (reqGen != lyricsRequestGeneration) return;
+				lyricsResultListener.onTrackDetailsExtracted(tName, aName, rFileName, tId);
+			}
+		});
 	};
 
 	private static String extractResultField(HashMap<String, Object> map, String... keys) {
@@ -263,6 +284,8 @@ public class MainActivity extends AppCompatActivity {
 				trackName = tName;
 				authorName = aName;
 				trackId = "";
+				final int reqGen = ++lyricsRequestGeneration;
+				HttpClient.cancelByTag("search");
 				HttpClient.cancelByTag("directly");
 				activeLyricsProviderKey = AppPreferences.getPrimarySource(MainActivity.this);
 				openLoadingLyricsSheet(activeLyricsProviderKey);
@@ -271,6 +294,7 @@ public class MainActivity extends AppCompatActivity {
 						new FallbackLyricsFetcher.Callback() {
 							@Override
 							public void onTrackResolved(String providerKey, String resolvedTitle, String resolvedAuthor, String resolvedId) {
+								if (reqGen != lyricsRequestGeneration) return;
 								if (resolvedTitle != null && !resolvedTitle.isEmpty()) trackName = resolvedTitle;
 								if (resolvedAuthor != null && !resolvedAuthor.isEmpty()) authorName = resolvedAuthor;
 								trackId = resolvedId != null ? resolvedId : "";
@@ -279,7 +303,7 @@ public class MainActivity extends AppCompatActivity {
 
 							@Override
 							public void onSuccess(String providerKey, String type, String lyrics, String ttmlLyrics, String appleJson) {
-								if (isDestroyed() || isFinishing()) return;
+								if (reqGen != lyricsRequestGeneration || isDestroyed() || isFinishing()) return;
 								String resolved = (providerKey != null && !providerKey.isEmpty())
 										? providerKey
 										: AppPreferences.getPrimarySource(MainActivity.this);
@@ -288,12 +312,13 @@ public class MainActivity extends AppCompatActivity {
 
 							@Override
 							public void onAllFailed(String lastError, boolean noLyricsOnly) {
-								if (isDestroyed() || isFinishing()) return;
+								if (reqGen != lyricsRequestGeneration || isDestroyed() || isFinishing()) return;
 								hideState();
 								dismissLyricsSheet();
-								Snackbar.make(binding.Coordinator,
-										noLyricsOnly ? getString(R.string.no_lyrics_found_label) : lastError,
-										Snackbar.LENGTH_SHORT).show();
+								String msg = noLyricsOnly
+										? getString(R.string.no_lyrics_found_label)
+										: (lastError != null && !lastError.isEmpty() ? lastError : getString(R.string.no_lyrics_found_label));
+								Snackbar.make(binding.Coordinator, msg, Snackbar.LENGTH_SHORT).show();
 							}
 						});
 			} catch (Exception e) {
@@ -315,7 +340,7 @@ public class MainActivity extends AppCompatActivity {
 			String localPath = song.get("data") != null ? String.valueOf(song.get("data")) : "";
 			String tName = song.get("title") != null ? String.valueOf(song.get("title")) : "";
 			String aName = song.get("author") != null ? String.valueOf(song.get("author")) : "";
-			if (!localPath.isEmpty()) {
+			if (!localPath.isEmpty() && !getSupportFragmentManager().isStateSaved()) {
 				LocalLyricsEditorBottomSheet.newInstance(tName, aName, localPath)
 						.show(getSupportFragmentManager(), LocalLyricsEditorBottomSheet.TAG);
 			}
@@ -529,7 +554,17 @@ public class MainActivity extends AppCompatActivity {
 		String sortType = theme.getString(SortBottomSheet.KEY_SORT_TYPE, SortBottomSheet.DEFAULT_SORT_TYPE);
 		boolean ascending = SortBottomSheet.isAscending(theme.getString(SortBottomSheet.KEY_SORT_DIR, ""));
 		SorterUtils.sortData(localMusic, sortType, ascending);
-		if (localSongAdapter != null) localSongAdapter.updateData(localMusic);
+		if (localSongAdapter != null) {
+			String activeFilter = (binding != null && binding.listview1.getVisibility() != View.VISIBLE
+					&& binding.edittext1.getText() != null)
+					? binding.edittext1.getText().toString().trim()
+					: "";
+			if (!activeFilter.isEmpty()) {
+				_searchInListmap(activeFilter, itemsList, "title");
+			} else {
+				localSongAdapter.updateData(localMusic);
+			}
+		}
 		if (headerAdapter != null) headerAdapter.setAscending(ascending);
 		refreshHeaderCount();
 	}
@@ -541,7 +576,9 @@ public class MainActivity extends AppCompatActivity {
 		headerAdapter = new HeaderAdapter(new HeaderAdapter.Listener() {
 			@Override
 			public void onSortClicked() {
-				new SortBottomSheet().show(getSupportFragmentManager(), SortBottomSheet.TAG);
+				if (!getSupportFragmentManager().isStateSaved()) {
+					new SortBottomSheet().show(getSupportFragmentManager(), SortBottomSheet.TAG);
+				}
 			}
 
 			@Override
@@ -560,7 +597,15 @@ public class MainActivity extends AppCompatActivity {
 				binding.recyclerview1.setAdapter(concatAdapter);
 				setupFastScroller();
 			} else {
-				localSongAdapter.updateData(songs);
+				String activeFilter = (binding.listview1.getVisibility() != View.VISIBLE
+						&& binding.edittext1.getText() != null)
+						? binding.edittext1.getText().toString().trim()
+						: "";
+				if (!activeFilter.isEmpty()) {
+					_searchInListmap(activeFilter, itemsList, "title");
+				} else {
+					localSongAdapter.updateData(songs);
+				}
 			}
 			refreshHeaderCount();
 			binding.swipeRefresh.setRefreshing(false);
@@ -622,6 +667,10 @@ public class MainActivity extends AppCompatActivity {
 
 		base_url = ProviderUtils.BASE_URL;
 		currentLyricsSheet = (LyricsBottomSheet) getSupportFragmentManager().findFragmentByTag(LyricsBottomSheet.TAG);
+		if (currentLyricsSheet != null && currentLyricsSheet.isWaitingForLyrics()) {
+			// In-flight fetch was cancelled in previous onDestroy(); dismiss orphaned loading sheet
+			dismissLyricsSheet();
+		}
 		SortBottomSheet.listenForChanges(getSupportFragmentManager(), this, () -> applySort());
 		batchDownloader = new BatchDownloader(this);
 		binding.recyclerview1.setLayoutManager(new LinearLayoutManager(this));
@@ -705,8 +754,18 @@ public class MainActivity extends AppCompatActivity {
 		refreshHeaderCount();
 	}
 
+	private boolean hasAudioReadPermission() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			return checkSelfPermission(android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED;
+		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+		}
+		return true;
+	}
+
 	private void openLoadingLyricsSheet(String providerKey) {
 		dismissLyricsSheet();
+		if (isDestroyed() || isFinishing() || getSupportFragmentManager().isStateSaved()) return;
 		String src = (providerKey != null && !providerKey.isEmpty()) ? providerKey : AppPreferences.getPrimarySource(this);
 		LyricsBottomSheet sheet = LyricsBottomSheet.newLoadingInstance(trackName, authorName, resultFileName, trackId, src);
 		currentLyricsSheet = sheet;
@@ -730,6 +789,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void showLyricsSheet(String type, String lyrics, String ttmlContent, String providerKey) {
+		if (isDestroyed() || isFinishing() || getSupportFragmentManager().isStateSaved()) return;
 		String src = (providerKey != null && !providerKey.isEmpty()) ? providerKey : AppPreferences.getPrimarySource(this);
 		LyricsBottomSheet sheet = LyricsBottomSheet.newInstance(trackName, authorName, resultFileName, trackId, type, lyrics, ttmlContent, src);
 		currentLyricsSheet = sheet;
@@ -756,11 +816,14 @@ public class MainActivity extends AppCompatActivity {
 			startSearch(encodedInput, "");
 		} catch (Exception e) {
 			hideState();
-			Snackbar.make(binding.Coordinator, e.getMessage(), Snackbar.LENGTH_SHORT).show();
+			String msg = e.getMessage() != null && !e.getMessage().isEmpty()
+					? e.getMessage() : getString(R.string.no_lyrics_found_label);
+			Snackbar.make(binding.Coordinator, msg, Snackbar.LENGTH_SHORT).show();
 		}
 	}
 
 	private void resolveAndFetchFromLink(String url) {
+		final int reqGen = ++lyricsRequestGeneration;
 		HttpClient.cancelByTag("directly");
 		HttpClient.cancelByTag("search");
 		trackName = "";
@@ -773,7 +836,7 @@ public class MainActivity extends AppCompatActivity {
 		MusicLinkResolver.resolve(url, new MusicLinkResolver.Callback() {
 			@Override
 			public void onResolved(@androidx.annotation.NonNull MusicLinkResolver.ResolvedLink resolved) {
-				if (isDestroyed() || isFinishing()) return;
+				if (reqGen != lyricsRequestGeneration || isDestroyed() || isFinishing()) return;
 				trackName = resolved.title;
 				authorName = resolved.artist;
 				resultFileName = "";
@@ -920,7 +983,7 @@ public class MainActivity extends AppCompatActivity {
 			recreate();
 			return;
 		}
-		if (App.localMusicListMap == null) {
+		if (App.localMusicListMap == null && hasAudioReadPermission()) {
 			loadMusic();
 		}
 		if (BatchDownloadService.isRunning() && batchDownloader != null) {

@@ -275,6 +275,14 @@ public class LyricsBottomSheet extends BottomSheetDialogFragment {
 		return !dismissed && !pendingDismiss && !isRemoving() && !isDetached();
 	}
 
+	public boolean isWaitingForLyrics() {
+		Bundle args = getArguments();
+		boolean argLoading = args != null && args.getBoolean(ARG_LOADING, false);
+		boolean empty = (originalLyrics == null || originalLyrics.trim().isEmpty())
+				&& (ttmlLyrics == null || ttmlLyrics.trim().isEmpty());
+		return argLoading && empty;
+	}
+
 	public void dismissWhenReady() {
 		pendingDismiss = true;
 		if (isAdded()) {
@@ -507,7 +515,11 @@ public class LyricsBottomSheet extends BottomSheetDialogFragment {
 		parseExecutor.execute(() -> {
 			ArrayList<HashMap<String, Object>> library = App.localMusicListMap;
 			if (library == null && hasReadAudioPermission(appCtx)) {
-				library = LocalUtils.getAllSongs(appCtx);
+				try {
+					library = LocalUtils.getAllSongs(appCtx);
+				} catch (Throwable ignored) {
+					library = null;
+				}
 			}
 			String matchedPath = null;
 			if (library != null && !library.isEmpty()) {

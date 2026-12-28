@@ -272,7 +272,12 @@ public final class SyllableData {
                     parseParagraphsUnder(div, normalizeSongPart(songPart), data);
                 }
             } else {
-                parseParagraphsUnder(doc.getDocumentElement(), "", data);
+                NodeList bodies = doc.getElementsByTagNameNS(NS_TTML, "body");
+                if (bodies.getLength() > 0) {
+                    parseParagraphsUnder((Element) bodies.item(0), "", data);
+                } else {
+                    parseParagraphsUnder(doc.getDocumentElement(), "", data);
+                }
             }
         } catch (Throwable ignored) {}
 
@@ -407,6 +412,9 @@ public final class SyllableData {
         String s = raw.trim();
         if (s.isEmpty()) return -1;
         try {
+            if (s.endsWith("ms")) {
+                return Math.round(Double.parseDouble(s.substring(0, s.length() - 2)));
+            }
             if (s.endsWith("s")) {
                 double sec = Double.parseDouble(s.substring(0, s.length() - 1));
                 return Math.round(sec * 1000.0);
@@ -500,23 +508,35 @@ public final class SyllableData {
     private static long parseLrcTimestamp(@Nullable String tag) {
         if (tag == null) return -1;
         try {
-            String normalized = tag.replace(':', ':');
-            String[] parts = normalized.split(":");
-            if (parts.length != 2) return -1;
-            int minutes = Integer.parseInt(parts[0].trim());
-            String[] secParts = parts[1].split("\\.");
-            int seconds = Integer.parseInt(secParts[0].trim());
+            String[] parts = tag.trim().split(":");
+            int minutes;
+            int seconds;
             int millis = 0;
-            if (secParts.length > 1) {
-                String msStr = secParts[1].trim();
-                if (msStr.length() == 1) millis = Integer.parseInt(msStr) * 100;
-                else if (msStr.length() == 2) millis = Integer.parseInt(msStr) * 10;
-                else if (msStr.length() >= 3) millis = Integer.parseInt(msStr.substring(0, 3));
+            if (parts.length == 2) {
+                minutes = Integer.parseInt(parts[0].trim());
+                String[] secParts = parts[1].split("\\.");
+                seconds = Integer.parseInt(secParts[0].trim());
+                if (secParts.length > 1) {
+                    millis = parseFractionalMillis(secParts[1].trim());
+                }
+            } else if (parts.length == 3) {
+                minutes = Integer.parseInt(parts[0].trim());
+                seconds = Integer.parseInt(parts[1].trim());
+                millis = parseFractionalMillis(parts[2].trim());
+            } else {
+                return -1;
             }
             return (long) minutes * 60_000L + (long) seconds * 1000L + millis;
         } catch (Throwable t) {
             return -1;
         }
+    }
+
+    private static int parseFractionalMillis(@NonNull String msStr) {
+        if (msStr.isEmpty()) return 0;
+        if (msStr.length() == 1) return Integer.parseInt(msStr) * 100;
+        if (msStr.length() == 2) return Integer.parseInt(msStr) * 10;
+        return Integer.parseInt(msStr.substring(0, 3));
     }
 
     public void shiftAllTimings(long deltaMs) {

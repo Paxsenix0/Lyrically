@@ -53,13 +53,19 @@ public final class SyncTimingActivity extends AppCompatActivity {
     static String pendingTrackName;
     static String pendingAuthorName;
 
+    private static final String STATE_LINE_IDX = "state_line_idx";
+    private static final String STATE_WORD_IDX = "state_word_idx";
+    private static final String STATE_SPEED_IDX = "state_speed_idx";
+    private static final String STATE_AUDIO_POS = "state_audio_pos";
+
     private SyllableData data;
     private MediaPlayer player;
-    private Handler handler;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     private int speedIdx = 0;
     private int currentLineIndex = 0;
     private int currentWordIndex = -1;
+    private int pendingRestoreAudioPos = 0;
     private boolean userIsScrubbing = false;
     private int appliedDynamicColorVersion;
 
@@ -116,8 +122,14 @@ public final class SyncTimingActivity extends AppCompatActivity {
             return;
         }
 
+        if (savedInstanceState != null) {
+            currentLineIndex = savedInstanceState.getInt(STATE_LINE_IDX, 0);
+            currentWordIndex = savedInstanceState.getInt(STATE_WORD_IDX, -1);
+            speedIdx = savedInstanceState.getInt(STATE_SPEED_IDX, 0) % SPEED_STEPS.length;
+            pendingRestoreAudioPos = Math.max(0, savedInstanceState.getInt(STATE_AUDIO_POS, 0));
+        }
+
         data = pendingData;
-        handler = new Handler(Looper.getMainLooper());
 
         binding.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
@@ -143,8 +155,30 @@ public final class SyncTimingActivity extends AppCompatActivity {
         if (data.duetMode) {
             binding.btnVocalist.setVisibility(View.VISIBLE);
         }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            binding.btnSpeed.setVisibility(View.GONE);
+        } else {
+            binding.btnSpeed.setText(String.format(Locale.US, "%.2g×", SPEED_STEPS[speedIdx]));
+        }
+
+        if (pendingRestoreAudioPos > 0) {
+            seekAudioTo(pendingRestoreAudioPos);
+            pendingRestoreAudioPos = 0;
+        }
+        if (currentLineIndex > 0 && currentLineIndex < data.lines.size()) {
+            scrollToLine(currentLineIndex);
+        }
 
         refreshHeaderAndButtons();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_LINE_IDX, currentLineIndex);
+        outState.putInt(STATE_WORD_IDX, currentWordIndex);
+        outState.putInt(STATE_SPEED_IDX, speedIdx);
+        outState.putInt(STATE_AUDIO_POS, (int) safeCurrentPosition());
     }
 
     @Override
@@ -431,7 +465,8 @@ public final class SyncTimingActivity extends AppCompatActivity {
                 .setView(container)
                 .setPositiveButton(R.string.save_text, (d, w) -> {
                     String updated = editText.getText() == null ? "" : editText.getText().toString().trim();
-                    boolean textChanged = !updated.isEmpty() && !updated.equals(line.toEditableText());
+                    String strippedTokens = updated.replace("|", "").replace("<>", "").trim();
+                    boolean textChanged = !strippedTokens.isEmpty() && !updated.equals(line.toEditableText());
                     if (textChanged) {
                         line.resplit(updated, data.charByChar);
                         if (position == currentLineIndex) {
@@ -576,8 +611,10 @@ public final class SyncTimingActivity extends AppCompatActivity {
 
     private void seekRelative(int deltaMs) {
         if (player == null) return;
-        long target = Math.max(0L, Math.min(player.getDuration(), safeCurrentPosition() + deltaMs));
-        seekAudioTo(target);
+        try {
+            long target = Math.max(0L, Math.min(player.getDuration(), safeCurrentPosition() + deltaMs));
+            seekAudioTo(target);
+        } catch (IllegalStateException ignored) {}
     }
 
     private void seekAudioTo(long ms) {
@@ -593,10 +630,15 @@ public final class SyncTimingActivity extends AppCompatActivity {
     }
 
     private void cycleSpeed() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
         speedIdx = (speedIdx + 1) % SPEED_STEPS.length;
         float speed = SPEED_STEPS[speedIdx];
         binding.btnSpeed.setText(String.format(Locale.US, "%.2g×", speed));
-        applySpeed(speed);
+        // Only apply PlaybackParams immediately while playing; calling setPlaybackParams()
+        // on a paused MediaPlayer auto-starts playback on API 23+.
+        if (isAudioPlaying()) {
+            applySpeed(speed);
+        }
     }
 
     private void applySpeed(float speed) {

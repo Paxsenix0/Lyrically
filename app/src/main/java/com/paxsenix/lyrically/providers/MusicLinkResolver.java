@@ -510,20 +510,45 @@ public final class MusicLinkResolver {
 		}
 	}
 
+	private static final int MAX_PAGE_BYTES = 512 * 1024;
+
 	@Nullable
 	private static String fetchString(@NonNull String url, @NonNull String userAgent) {
 		try {
 			Request req = new Request.Builder()
 					.url(url)
 					.header("User-Agent", userAgent)
-					.header("Accept", "*/*")
+					.header("Accept", "text/html,application/json,application/xml,*/*;q=0.5")
 					.build();
 			try (Response res = ApiClient.getClient().newCall(req).execute()) {
 				if (!res.isSuccessful()) return null;
+				String ct = res.header("Content-Type", "");
+				if (ct != null) {
+					String lower = ct.toLowerCase(Locale.US);
+					if (lower.startsWith("audio/") || lower.startsWith("video/")
+							|| lower.startsWith("image/") || lower.startsWith("application/octet-stream")) {
+						return null;
+					}
+				}
 				ResponseBody body = res.body();
-				return body != null ? body.string() : null;
+				if (body == null) return null;
+				try (java.io.InputStream is = body.byteStream();
+					 java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
+					byte[] buf = new byte[8192];
+					int total = 0;
+					int n;
+					while ((n = is.read(buf)) > 0) {
+						int take = Math.min(n, MAX_PAGE_BYTES - total);
+						if (take > 0) {
+							baos.write(buf, 0, take);
+							total += take;
+						}
+						if (total >= MAX_PAGE_BYTES) break;
+					}
+					return baos.toString(java.nio.charset.StandardCharsets.UTF_8.name());
+				}
 			}
-		} catch (Exception ignored) {
+		} catch (Throwable ignored) {
 			return null;
 		}
 	}

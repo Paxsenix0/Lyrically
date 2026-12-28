@@ -139,12 +139,13 @@ public class SpringOverScrollLayout extends RelativeLayout implements NestedScro
 		indicatorAlphaAnim.addEndListener(new DynamicAnimation.OnAnimationEndListener() {
 			@Override
 			public void onAnimationEnd(DynamicAnimation animation, boolean canceled, float value, float velocity) {
+				indicatorAlphaAnim.removeEndListener(this);
+				if (canceled) return;
 				if (!isVisualThresholdReached) indicator.setVisibility(INVISIBLE);
 				if (shouldCollapseAfter) {
 					targetOffset = 0;
 					springAnim.animateToFinalPosition(0f);
 				}
-				indicatorAlphaAnim.removeEndListener(this);
 			}
 		});
 	}
@@ -321,7 +322,10 @@ public class SpringOverScrollLayout extends RelativeLayout implements NestedScro
 		}
 
 		if (Math.abs(dy) > Math.abs(consumed[1])) {
-			dispatchNestedPreScroll(dx, dy - consumed[1], consumed, null, type);
+			int[] parentConsumed = new int[2];
+			dispatchNestedPreScroll(dx, dy - consumed[1], parentConsumed, null, type);
+			consumed[0] += parentConsumed[0];
+			consumed[1] += parentConsumed[1];
 		}
 	}
 

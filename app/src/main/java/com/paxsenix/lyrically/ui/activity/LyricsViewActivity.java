@@ -173,10 +173,11 @@ public class LyricsViewActivity extends AppCompatActivity {
 				if (metadata != null) {
 					String title = ProviderUtils.cleanMediaTitle(metadata.getString(MediaMetadata.METADATA_KEY_TITLE));
 					String artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST);
+					String safeArtist = artist != null ? artist : "";
 					if (title != null && !title.isEmpty()) {
-						if (!Objects.equals(title, currentTitle) || !Objects.equals(artist, currentArtist)) {
+						if (!Objects.equals(title, currentTitle) || !Objects.equals(safeArtist, currentArtist)) {
 							currentTitle = title;
-							currentArtist = artist != null ? artist : "";
+							currentArtist = safeArtist;
 							currentFilePath = "";
 							binding.headerTitle.setText(currentTitle);
 							binding.headerArtist.setText(currentArtist);
@@ -1150,12 +1151,15 @@ public class LyricsViewActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
-		super.onDestroy();
 		dismissTranslationsPopup();
 		fetchGeneration.incrementAndGet();
 		HttpClient.cancelByTag("lyrics_view");
 		stopTicker();
+		if (binding != null) {
+			binding.lyricsRecycler.setAdapter(null);
+		}
 		ioExecutor.shutdownNow();
+		super.onDestroy();
 	}
 
 	private static void mergeNativeTtmlSecondaryLines(List<SyncedLyricLine> target,
@@ -1354,8 +1358,9 @@ public class LyricsViewActivity extends AppCompatActivity {
 					maxPrevEndMs = end;
 				}
 			}
-		} else if (!playing && adapter.hasDynamicDots()) {
-			// Apple Music A.P:5946 (PAUSE_REQUESTED): keep dots intact while paused.
+		} else if (!playing && adapter.hasDynamicDots() && !forceAutoScroll && !seekedBackward) {
+			// Apple Music A.P:5946 (PAUSE_REQUESTED): keep dots intact while paused,
+			// unless the user explicitly tapped a line, seeked, or adjusted timing offset.
 			return;
 		}
 

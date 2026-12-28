@@ -85,6 +85,8 @@ public final class LyricsCache {
 		}
 	}
 
+	private static final Object LOCK = new Object();
+
 	public static void put(Context context, String title, String artist, Entry entry) {
 		if (context == null || title == null || title.trim().isEmpty() || entry == null || !entry.hasContent()) {
 			return;
@@ -96,32 +98,36 @@ public final class LyricsCache {
 		File file = cacheFile(context, title, artist);
 		if (file == null) return;
 
-		try {
-			JSONObject obj = new JSONObject();
-			obj.put("providerKey", entry.providerKey);
-			obj.put("type", entry.type);
-			obj.put("lyrics", entry.lyrics);
-			obj.put("ttmlLyrics", entry.ttmlLyrics);
-			obj.put("appleJson", entry.appleJson);
-			obj.put("cachedAt", entry.cachedAt > 0 ? entry.cachedAt : System.currentTimeMillis());
+		synchronized (LOCK) {
+			try {
+				JSONObject obj = new JSONObject();
+				obj.put("providerKey", entry.providerKey);
+				obj.put("type", entry.type);
+				obj.put("lyrics", entry.lyrics);
+				obj.put("ttmlLyrics", entry.ttmlLyrics);
+				obj.put("appleJson", entry.appleJson);
+				obj.put("cachedAt", entry.cachedAt > 0 ? entry.cachedAt : System.currentTimeMillis());
 
-			File tmp = new File(dir, file.getName() + ".tmp");
-			try (BufferedWriter writer = new BufferedWriter(
-					new OutputStreamWriter(new FileOutputStream(tmp, false), StandardCharsets.UTF_8))) {
-				writer.write(obj.toString());
-				writer.flush();
+				File tmp = new File(dir, file.getName() + "." + System.nanoTime() + ".tmp");
+				try (BufferedWriter writer = new BufferedWriter(
+						new OutputStreamWriter(new FileOutputStream(tmp, false), StandardCharsets.UTF_8))) {
+					writer.write(obj.toString());
+					writer.flush();
+				}
+				if (!tmp.renameTo(file)) {
+					if (file.exists()) {
+						//noinspection ResultOfMethodCallIgnored
+						file.delete();
+					}
+					if (!tmp.renameTo(file)) {
+						//noinspection ResultOfMethodCallIgnored
+						tmp.delete();
+					}
+				}
+				trimIfNeeded(dir);
+			} catch (Exception e) {
+				Log.w(TAG, "Failed writing cache entry", e);
 			}
-			if (file.exists()) {
-				//noinspection ResultOfMethodCallIgnored
-				file.delete();
-			}
-			if (!tmp.renameTo(file)) {
-				//noinspection ResultOfMethodCallIgnored
-				tmp.delete();
-			}
-			trimIfNeeded(dir);
-		} catch (Exception e) {
-			Log.w(TAG, "Failed writing cache entry", e);
 		}
 	}
 
@@ -129,22 +135,31 @@ public final class LyricsCache {
 		if (context == null) return;
 		File dir = cacheDir(context);
 		if (dir == null || !dir.exists()) return;
-		File[] files = dir.listFiles();
-		if (files == null) return;
-		for (File f : files) {
-			//noinspection ResultOfMethodCallIgnored
-			f.delete();
+		synchronized (LOCK) {
+			File[] files = dir.listFiles();
+			if (files == null) return;
+			for (File f : files) {
+				//noinspection ResultOfMethodCallIgnored
+				f.delete();
+			}
 		}
 	}
 
 	private static void trimIfNeeded(File dir) {
-		File[] files = dir.listFiles();
-		if (files == null || files.length <= MAX_ENTRIES) return;
-		Arrays.sort(files, Comparator.comparingLong(File::lastModified));
-		int toRemove = files.length - MAX_ENTRIES;
+		File[] raw = dir.listFiles((d, name) -> name != null && !name.endsWith(".tmp"));
+		if (raw == null || raw.length <= MAX_ENTRIES) return;
+		// Snapshot lastModified before sorting so TimSort comparator is strictly consistent
+		final long[] mtimes = new long[raw.length];
+		final Integer[] order = new Integer[raw.length];
+		for (int i = 0; i < raw.length; i++) {
+			mtimes[i] = raw[i].lastModified();
+			order[i] = i;
+		}
+		Arrays.sort(order, (a, b) -> Long.compare(mtimes[a], mtimes[b]));
+		int toRemove = raw.length - MAX_ENTRIES;
 		for (int i = 0; i < toRemove; i++) {
 			//noinspection ResultOfMethodCallIgnored
-			files[i].delete();
+			raw[order[i]].delete();
 		}
 	}
 

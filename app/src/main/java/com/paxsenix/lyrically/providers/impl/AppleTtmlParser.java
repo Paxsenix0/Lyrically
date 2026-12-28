@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Local Apple Music TTML parser ported from {@code ttml_parser.rs}.
+ * Apple Music TTML parser.
  *
  * <p>Parses Apple Music {@code ttmlLocalizations} / {@code ttml} payloads fetched directly
  * from {@code amp-api.music.apple.com} into LRC, ELRC, multi-person ELRC (v1/v2 + [bg: ...]),
@@ -519,7 +519,7 @@ public final class AppleTtmlParser {
 											 @Nullable Long sectionBegin,
 											 @Nullable Long sectionEnd) {
 		long start = parseTimestampOrZero(p.attr("begin"));
-		long end = parseTimestampOrZero(p.attr("end"));
+		long end = resolveEndMs(p, start);
 		String lineAgentId = p.attr("agent");
 		if (lineAgentId == null) lineAgentId = divAgentId;
 		boolean isDuet = lineAgentId != null && !lineAgentId.equals(mainVocalistId);
@@ -527,9 +527,17 @@ public final class AppleTtmlParser {
 		String trimmed = p.allText().trim();
 		String fullText = trimmed.isEmpty() ? "♪" : trimmed;
 		List<WordSegment> words = new ArrayList<>(1);
-		words.add(new WordSegment(fullText, start, end, end - start, false));
-		return new LyricLine(start, end, end - start, structure, words, false, new ArrayList<>(),
+		words.add(new WordSegment(fullText, start, end, Math.max(0L, end - start), false));
+		return new LyricLine(start, end, Math.max(0L, end - start), structure, words, false, new ArrayList<>(),
 				isDuet, lineAgentId, key, sectionBegin, sectionEnd);
+	}
+
+	private static long resolveEndMs(@NonNull XmlElem elem, long start) {
+		Long endAttr = parseTimestamp(elem.attr("end"));
+		if (endAttr != null && endAttr >= start) return endAttr;
+		Long durAttr = parseTimestamp(elem.attr("dur"));
+		if (durAttr != null && durAttr >= 0L) return start + durAttr;
+		return start;
 	}
 
 	private static void collectWordSpans(@NonNull XmlElem parent,
@@ -547,15 +555,16 @@ public final class AppleTtmlParser {
 				String trimmed = elem.directText().trim();
 				if (!trimmed.isEmpty()) {
 					long start = parseTimestampOrZero(elem.attr("begin"));
-					long end = parseTimestampOrZero(elem.attr("end"));
+					long end = resolveEndMs(elem, start);
+					long dur = Math.max(0L, end - start);
 					boolean part = (idx + 1 < children.size()) && (children.get(idx + 1) instanceof XmlElem);
 					if (isBgHere) {
 						String cleaned = trimmed.replace("(", "").replace(")", "");
 						if (!cleaned.isEmpty()) {
-							bgOut.add(new WordSegment(cleaned, start, end, end - start, part));
+							bgOut.add(new WordSegment(cleaned, start, end, dur, part));
 						}
 					} else {
-						mainOut.add(new WordSegment(trimmed, start, end, end - start, part));
+						mainOut.add(new WordSegment(trimmed, start, end, dur, part));
 					}
 				}
 			}
@@ -575,7 +584,7 @@ public final class AppleTtmlParser {
 											 @Nullable Long sectionBegin,
 											 @Nullable Long sectionEnd) {
 		long pStart = parseTimestampOrZero(p.attr("begin"));
-		long pEnd = parseTimestampOrZero(p.attr("end"));
+		long pEnd = resolveEndMs(p, pStart);
 		String lineAgentId = p.attr("agent");
 		if (lineAgentId == null) lineAgentId = divAgentId;
 		boolean isDuet = lineAgentId != null && !lineAgentId.equals(mainVocalistId);
@@ -586,11 +595,15 @@ public final class AppleTtmlParser {
 		collectWordSpans(p, pIsBg, mainWords, bgWords);
 
 		if (mainWords.isEmpty() && bgWords.isEmpty()) {
-			return null;
+			String fallbackText = p.allText().trim();
+			if (fallbackText.isEmpty()) {
+				return null;
+			}
+			mainWords.add(new WordSegment(fallbackText, pStart, pEnd, Math.max(0L, pEnd - pStart), false));
 		}
 
 		boolean hasBg = !bgWords.isEmpty();
-		return new LyricLine(pStart, pEnd, pEnd - pStart, structure, mainWords, hasBg, bgWords,
+		return new LyricLine(pStart, pEnd, Math.max(0L, pEnd - pStart), structure, mainWords, hasBg, bgWords,
 				isDuet, lineAgentId, key, sectionBegin, sectionEnd);
 	}
 

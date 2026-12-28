@@ -36,11 +36,11 @@ import com.paxsenix.lyrically.data.cache.TranslationCache;
 public final class LyricsProcessor {
 
     private static final String TAG = "Lyrically-Processor";
-    private static final Pattern P_TAG_PATTERN = Pattern.compile("<p\\b([^>]*)>(.*?)</p>", Pattern.DOTALL);
+    private static final Pattern P_TAG_PATTERN = Pattern.compile("<p\\b([^>]*?)(?<!/)>(.*?)</p>", Pattern.DOTALL);
     private static final Pattern ITUNES_KEY_ATTR = Pattern.compile("\\bitunes:key=\"([^\"]+)\"");
     private static final Pattern BEGIN_ATTR = Pattern.compile("\\bbegin=\"([^\"]+)\"");
     private static final Pattern END_ATTR = Pattern.compile("\\bend=\"([^\"]+)\"");
-    private static final Pattern EMPTY_TRANSLATIONS_TAG = Pattern.compile("<translations\\s*/>");
+    private static final Pattern EMPTY_TRANSLATIONS_TAG = Pattern.compile("<translations\\b[^>]*/>");
     private static final Pattern TRANSLATIONS_BLOCK = Pattern.compile("<translations\\b[^>]*>.*?</translations>", Pattern.DOTALL);
     private static final Pattern TRANSLITERATIONS_BLOCK = Pattern.compile("<transliterations\\b[^>]*>.*?</transliterations>|<transliterations\\s*/>", Pattern.DOTALL);
     private static final Pattern TRANSLITERATIONS_STRIP_BLOCK = Pattern.compile("[ \\t]*<transliterations\\b[^>]*>.*?</transliterations>[ \\t]*\\r?\\n?|[ \\t]*<transliterations\\s*/>[ \\t]*\\r?\\n?", Pattern.DOTALL);
@@ -292,6 +292,7 @@ public final class LyricsProcessor {
         // 1. Offline Romanization (filtered by user's selected languages)
         List<String> romanizedPlainLines = null;
         OfflineRomanizer.TimedOutput romanizedTimed = null;
+        boolean romDegraded = false;
         boolean shouldRom = wantRom && OfflineRomanizer.shouldRomanize(plainTexts, null, romLangs);
 
         if (shouldRom) {
@@ -306,7 +307,9 @@ public final class LyricsProcessor {
                 GoogleTranslateClient.Result rmRes = gt.translateLines(plainTexts, "en", false, true);
                 if (rmRes != null && rmRes.romanizations.size() == plainTexts.size()) {
                     romanizedPlainLines = rmRes.romanizations;
+                    if (rmRes.partialFailure) romDegraded = true;
                 } else {
+                    romDegraded = true;
                     // Offline last-resort: convert any Hiragana/Katakana cleanly
                     List<String> kanaOnly = OfflineRomanizer.romanizeJapaneseKanaFallback(plainTexts);
                     if (!kanaOnly.equals(plainTexts)) {
@@ -318,19 +321,31 @@ public final class LyricsProcessor {
 
         // 2. Translation via OpenAI-compatible AI or Google Translate
         List<String> translatedLines = null;
+        boolean transFailed = false;
         if (wantTrans) {
             boolean useAi = AppPreferences.TRANSLATION_PROVIDER_OPENAI.equals(transProvider)
                     && !aiBaseUrl.isEmpty() && !aiModel.isEmpty();
             if (useAi) {
                 translatedLines = translateViaAi(plainTexts, targetLang, aiBaseUrl, aiApiKey, aiModel, aiPrompt);
+                if (translatedLines == null || translatedLines.isEmpty()) {
+                    transFailed = true;
+                }
             } else {
                 GoogleTranslateClient gt = new GoogleTranslateClient();
                 GoogleTranslateClient.Result res = gt.translateLines(plainTexts, targetLang, true, false);
-                if (res != null && !res.translations.isEmpty()) {
+                if (res == null || res.translations.isEmpty()) {
+                    transFailed = true;
+                } else {
+                    if (res.partialFailure) {
+                        transFailed = true;
+                    }
                     String detected = OfflineRomanizer.primarySubtag(res.detectedSourceLang);
                     String targetPrimary = OfflineRomanizer.primarySubtag(targetLang);
                     boolean sameLang = !detected.isEmpty() && detected.equals(targetPrimary);
-                    if (!sameLang) {
+                    // Only skip when the song is genuinely already in the target language;
+                    // mixed-language songs (e.g. English intro + Korean/Japanese chorus) still have
+                    // lines that actually translated even if chunk 1 detected the target language.
+                    if (!sameLang || hasAnyMeaningfulTranslation(plainTexts, res.translations)) {
                         translatedLines = res.translations;
                     }
                 }
@@ -419,6 +434,11 @@ public final class LyricsProcessor {
                         lrcSb.append(lineStamp).append(lineStamp.isEmpty() ? "" : " ").append(transLine.trim()).append('\n');
                     }
                 }
+
+                // Preserve background vocal [bg: ...] lines when present on the source line
+                if (!isUnsyncedSource && line.backgroundWords != null && !line.backgroundWords.isEmpty()) {
+                    appendBackgroundVocalLine(lrcSb, line);
+                }
             }
 
             outLrc = lrcSb.toString().trim();
@@ -461,14 +481,18 @@ public final class LyricsProcessor {
         }
 
         ProcessedResult result = new ProcessedResult(outType, outLrc, outTtml, true);
-        try {
-            JSONObject cacheObj = new JSONObject();
-            cacheObj.put("type", result.type);
-            cacheObj.put("lrc", result.lrc);
-            cacheObj.put("ttml", result.ttml);
-            cacheObj.put("modified", result.modified);
-            TranslationCache.write(ctx, cacheKey, cacheObj.toString());
-        } catch (Throwable ignored) {}
+        // Never cache when a requested translation/romanization failed or only partially succeeded,
+        // otherwise a single transient HTTP 429 / timeout poisons the cache permanently.
+        if (!transFailed && !romDegraded) {
+            try {
+                JSONObject cacheObj = new JSONObject();
+                cacheObj.put("type", result.type);
+                cacheObj.put("lrc", result.lrc);
+                cacheObj.put("ttml", result.ttml);
+                cacheObj.put("modified", result.modified);
+                TranslationCache.write(ctx, cacheKey, cacheObj.toString());
+            } catch (Throwable ignored) {}
+        }
         return result;
     }
 
@@ -490,6 +514,32 @@ public final class LyricsProcessor {
             sb.append('<').append(LyricsSerializer.formatTimestamp(ws)).append('>').append(w.text);
         }
         sb.append('<').append(LyricsSerializer.formatTimestamp(Math.max(lastEnd, line.endMs))).append(">\n");
+    }
+
+    private static void appendBackgroundVocalLine(@NonNull StringBuilder sb,
+                                                  @NonNull SyncedLyricLine line) {
+        StringBuilder bg = new StringBuilder();
+        long lastEnd = line.startMs;
+        boolean anyTimed = false;
+        for (SyncedLyricLine.Word w : line.backgroundWords) {
+            if (w == null || w.text == null || w.text.isEmpty()) continue;
+            if (w.timed && w.startMs >= 0) {
+                anyTimed = true;
+                long ws = Math.max(0L, w.startMs);
+                long we = w.endMs > ws ? w.endMs : ws;
+                lastEnd = Math.max(lastEnd, we);
+                bg.append('<').append(LyricsSerializer.formatTimestamp(ws)).append('>').append(w.text);
+            } else {
+                bg.append(w.text);
+            }
+        }
+        String bgStr = bg.toString().trim();
+        if (bgStr.isEmpty()) return;
+        sb.append("[bg: ").append(bgStr);
+        if (anyTimed) {
+            sb.append('<').append(LyricsSerializer.formatTimestamp(lastEnd)).append('>');
+        }
+        sb.append("]\n");
     }
 
     private static void appendSyllableSpansLine(@NonNull StringBuilder sb,
@@ -610,6 +660,17 @@ public final class LyricsProcessor {
             if (pKeys.isEmpty()) return normalized;
 
             String working = pOut.toString();
+
+            // Ensure xmlns:itunes is declared on <tt> whenever itunes:key is used
+            if (working.contains("itunes:key=") && !working.contains("xmlns:itunes=")) {
+                Matcher ttOpen = TT_OPEN_END.matcher(working);
+                if (ttOpen.find()) {
+                    String openTag = ttOpen.group(0);
+                    String patched = openTag.substring(0, openTag.length() - 1)
+                            + " xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\">";
+                    working = ttOpen.replaceFirst(Matcher.quoteReplacement(patched));
+                }
+            }
 
             // 2. Build clean Apple-spec <translations> XML block
             String translationsXml = null;
@@ -892,7 +953,9 @@ public final class LyricsProcessor {
                 bgSpans.add(sp);
             }
             if (anyBgTimed) {
-                OfflineRomanizer.TimedOutput offlineBg = OfflineRomanizer.romanizeTimedLines(bgSpans, null, romLangs);
+                String leadLangHint = OfflineRomanizer.primarySubtag(offlineLead.translitLangTag);
+                OfflineRomanizer.TimedOutput offlineBg = OfflineRomanizer.romanizeTimedLines(
+                        bgSpans, leadLangHint.isEmpty() ? null : leadLangHint, romLangs);
                 for (int i = 0; i < count; i++) {
                     SyncedLyricLine line = targetLines.get(i);
                     List<OfflineRomanizer.TimedSpan> spans = (offlineBg != null && i < offlineBg.lineSpans.size())
@@ -998,6 +1061,7 @@ public final class LyricsProcessor {
             lineSpans.add(sp);
         }
         List<String> result = null;
+        boolean partialRomFailure = false;
         OfflineRomanizer.TimedOutput offline = OfflineRomanizer.romanizeTimedLines(lineSpans, null, romLangs);
         if (offline != null && offline.lineSpans.size() == plainTexts.size()) {
             result = flattenTimedSpans(offline.lineSpans);
@@ -1006,10 +1070,13 @@ public final class LyricsProcessor {
             GoogleTranslateClient.Result rmRes = gt.translateLines(plainTexts, "en", false, true);
             if (rmRes != null && rmRes.romanizations.size() == plainTexts.size()) {
                 result = rmRes.romanizations;
+                partialRomFailure = rmRes.partialFailure;
             }
         }
         if (result != null && result.size() == plainTexts.size()) {
-            writeStringListCache(ctx, cacheKey, result);
+            if (!partialRomFailure) {
+                writeStringListCache(ctx, cacheKey, result);
+            }
             return result;
         }
         return null;
@@ -1032,31 +1099,61 @@ public final class LyricsProcessor {
         boolean useAi = AppPreferences.TRANSLATION_PROVIDER_OPENAI.equals(transProvider)
                 && !aiBaseUrl.isEmpty() && !aiModel.isEmpty();
         String enginePart = useAi ? ("ai|" + aiModel + "|" + aiPrompt.hashCode()) : "g";
-        String cacheKey = "viewer_tr_v1|" + enginePart + "|" + targetLang + "|"
+        String cacheKey = "viewer_tr_v2|" + enginePart + "|" + targetLang + "|"
                 + plainTexts.hashCode() + "|" + plainTexts.size();
         List<String> cached = readStringListCache(ctx, cacheKey, plainTexts.size());
         if (cached != null) return cached;
 
         List<String> translated = null;
+        boolean partialFailure = false;
         if (useAi) {
             translated = translateViaAi(plainTexts, targetLang, aiBaseUrl, aiApiKey, aiModel, aiPrompt);
         } else {
             GoogleTranslateClient gt = new GoogleTranslateClient();
             GoogleTranslateClient.Result res = gt.translateLines(plainTexts, targetLang, true, false);
             if (res != null && !res.translations.isEmpty()) {
+                partialFailure = res.partialFailure;
                 String detected = OfflineRomanizer.primarySubtag(res.detectedSourceLang);
                 String targetPrimary = OfflineRomanizer.primarySubtag(targetLang);
                 boolean sameLang = !detected.isEmpty() && detected.equals(targetPrimary);
-                if (!sameLang) {
+                if (!sameLang || hasAnyMeaningfulTranslation(plainTexts, res.translations)) {
                     translated = res.translations;
                 }
             }
         }
         if (translated != null && !translated.isEmpty()) {
-            writeStringListCache(ctx, cacheKey, translated);
+            if (!partialFailure) {
+                writeStringListCache(ctx, cacheKey, translated);
+            }
             return translated;
         }
         return null;
+    }
+
+    private static boolean hasAnyMeaningfulTranslation(@NonNull List<String> originals,
+                                                       @NonNull List<String> translations) {
+        int n = Math.min(originals.size(), translations.size());
+        for (int i = 0; i < n; i++) {
+            String o = normalizeForCompare(originals.get(i));
+            String t = normalizeForCompare(translations.get(i));
+            if (!o.isEmpty() && !t.isEmpty() && !o.equals(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @NonNull
+    private static String normalizeForCompare(@Nullable String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                sb.append(Character.toLowerCase(c));
+            }
+        }
+        return sb.toString();
     }
 
     @Nullable
@@ -1141,7 +1238,7 @@ public final class LyricsProcessor {
         String aiPart = AppPreferences.TRANSLATION_PROVIDER_OPENAI.equals(transProvider)
                 ? (aiModel + "|" + aiPrompt.hashCode())
                 : "g";
-        return "v5|" + type + "|" + wantTrans + "|" + transProvider + "|" + aiPart + "|"
+        return "v6|" + type + "|" + wantTrans + "|" + transProvider + "|" + aiPart + "|"
                 + targetLang + "|" + transMode + "|" + wantRom + "|" + sortedRom + "|" + romMode
                 + "|" + lineLevelTtmlRom + "|" + includeSpeakers + "|" + hasJaDict + "|"
                 + lrc.hashCode() + "|" + ttml.hashCode()

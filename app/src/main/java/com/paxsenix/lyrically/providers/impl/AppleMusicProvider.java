@@ -358,9 +358,7 @@ public class AppleMusicProvider implements LyricsProvider {
 		StringBuilder url = new StringBuilder();
 		url.append(baseUrl != null && !baseUrl.isEmpty() ? baseUrl : ProviderUtils.BASE_URL)
 				.append("/apple-music/lyrics?v=2&id=")
-				.append(ProviderUtils.urlEncode(trackId))
-				.append("&storefront=")
-				.append(ProviderUtils.urlEncode(storefront));
+				.append(ProviderUtils.urlEncode(trackId));
 		if (skipCache) {
 			url.append("&skip_cache=true");
 		}
@@ -381,7 +379,7 @@ public class AppleMusicProvider implements LyricsProvider {
 
 			@Override
 			public void onHttpError(int statusCode, String body) {
-				HttpClient.runOnMain(() -> lyricsListener.onLyricsError("No lyrics found", isBatch));
+				HttpClient.runOnMain(() -> lyricsListener.onLyricsError(ProviderUtils.httpErrorMessage(statusCode), isBatch));
 			}
 
 			@Override
@@ -396,8 +394,37 @@ public class AppleMusicProvider implements LyricsProvider {
 		try {
 			String trimmed = response != null ? response.trim() : "";
 			if (trimmed.startsWith("<")) {
+				if (!trimmed.contains("<tt")) {
+					HttpClient.runOnMain(() -> listener.onLyricsError("No lyrics found", isBatch));
+					return;
+				}
 				String normalized = LyricsSerializer.normalizeAppleTtml(trimmed);
-				HttpClient.runOnMain(() -> listener.onLyricsSuccess("Syllable", "", normalized, "", isBatch));
+				AppleTtmlParser.ParsedTtml parsedTtml = AppleTtmlParser.parse(normalized);
+				if (parsedTtml == null || parsedTtml.lines.isEmpty()) {
+					HttpClient.runOnMain(() -> listener.onLyricsError("No lyrics found", isBatch));
+					return;
+				}
+				String type = parsedTtml.lyricallyType;
+				String lrc;
+				if ("Syllable".equals(type)) {
+					boolean includeSpeakers = AppPreferences.isIncludeSpeakerLabels(App.getContext());
+					if (includeSpeakers) {
+						lrc = parsedTtml.elrcMultiPerson != null ? parsedTtml.elrcMultiPerson
+								: (parsedTtml.elrc != null ? parsedTtml.elrc : parsedTtml.plain);
+					} else {
+						lrc = parsedTtml.elrc != null ? parsedTtml.elrc
+								: LyricsFormatUtils.stripSpeakerPrefixes(
+										parsedTtml.elrcMultiPerson != null ? parsedTtml.elrcMultiPerson : "");
+					}
+				} else if ("Synced".equals(type)) {
+					lrc = parsedTtml.lrc != null ? parsedTtml.lrc : parsedTtml.plain;
+				} else {
+					lrc = parsedTtml.plain;
+				}
+				final String finalType = type;
+				final String finalLrc = lrc != null ? lrc : "";
+				final String jsonEnvelope = parsedTtml.toJsonEnvelope();
+				HttpClient.runOnMain(() -> listener.onLyricsSuccess(finalType, finalLrc, normalized, jsonEnvelope, isBatch));
 				return;
 			}
 			JSONObject responseObj = new JSONObject(trimmed);
@@ -523,7 +550,8 @@ public class AppleMusicProvider implements LyricsProvider {
 		}
 		if (v.contains("%")) {
 			try {
-				v = URLDecoder.decode(v, StandardCharsets.UTF_8.name());
+				// Preserve literal Base64 '+' characters before URL-decoding percent-encoded sequences
+				v = URLDecoder.decode(v.replace("+", "%2B"), StandardCharsets.UTF_8.name());
 			} catch (Exception ignored) {
 			}
 		}

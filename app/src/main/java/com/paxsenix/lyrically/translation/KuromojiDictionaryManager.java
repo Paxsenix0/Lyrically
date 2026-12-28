@@ -24,9 +24,12 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -65,6 +68,10 @@ public final class KuromojiDictionaryManager {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final AtomicReference<Call> ACTIVE_CALL = new AtomicReference<>();
+    private static final AtomicBoolean DOWNLOADING = new AtomicBoolean(false);
+    private static final AtomicInteger DOWNLOAD_GEN = new AtomicInteger(0);
+    private static final Object FILE_LOCK = new Object();
+    private static final CopyOnWriteArraySet<DownloadCallback> LISTENERS = new CopyOnWriteArraySet<>();
 
     public interface DownloadCallback {
         void onProgress(long downloadedBytes, long totalBytes);
@@ -74,6 +81,14 @@ public final class KuromojiDictionaryManager {
 
     private KuromojiDictionaryManager() {}
 
+    public static void addListener(@NonNull DownloadCallback listener) {
+        LISTENERS.add(listener);
+    }
+
+    public static void removeListener(@NonNull DownloadCallback listener) {
+        LISTENERS.remove(listener);
+    }
+
     @NonNull
     public static File getDictionaryFile(@NonNull Context ctx) {
         return new File(ctx.getApplicationContext().getFilesDir(), DICT_FILE_NAME);
@@ -81,22 +96,27 @@ public final class KuromojiDictionaryManager {
 
     public static boolean isDownloaded(@Nullable Context ctx) {
         if (ctx == null) return false;
-        File f = getDictionaryFile(ctx);
-        return f.isFile() && f.length() > 1_000_000L;
+        synchronized (FILE_LOCK) {
+            File f = getDictionaryFile(ctx);
+            return f.isFile() && f.length() > 1_000_000L;
+        }
     }
 
     public static long getInstalledSizeBytes(@Nullable Context ctx) {
         if (ctx == null) return 0L;
-        File f = getDictionaryFile(ctx);
-        return f.isFile() ? f.length() : 0L;
+        synchronized (FILE_LOCK) {
+            File f = getDictionaryFile(ctx);
+            return f.isFile() ? f.length() : 0L;
+        }
     }
 
     public static boolean isDownloading() {
-        Call c = ACTIVE_CALL.get();
-        return c != null && !c.isCanceled();
+        return DOWNLOADING.get();
     }
 
     public static void cancelDownload() {
+        DOWNLOAD_GEN.incrementAndGet();
+        DOWNLOADING.set(false);
         Call c = ACTIVE_CALL.getAndSet(null);
         if (c != null) {
             c.cancel();
@@ -106,15 +126,17 @@ public final class KuromojiDictionaryManager {
     public static boolean delete(@Nullable Context ctx) {
         if (ctx == null) return false;
         cancelDownload();
-        File f = getDictionaryFile(ctx);
-        boolean deleted = !f.exists() || f.delete();
-        File tmp = new File(ctx.getApplicationContext().getFilesDir(), DICT_TMP_NAME);
-        if (tmp.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
+        synchronized (FILE_LOCK) {
+            File f = getDictionaryFile(ctx);
+            boolean deleted = !f.exists() || f.delete();
+            File tmp = new File(ctx.getApplicationContext().getFilesDir(), DICT_TMP_NAME);
+            if (tmp.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
+            OfflineRomanizer.resetKuromoji();
+            return deleted;
         }
-        OfflineRomanizer.resetKuromoji();
-        return deleted;
     }
 
     /**
@@ -150,13 +172,23 @@ public final class KuromojiDictionaryManager {
         }
     }
 
-    public static void downloadAsync(@NonNull Context ctx, @NonNull DownloadCallback callback) {
+    public static void downloadAsync(@NonNull Context ctx, @Nullable DownloadCallback callback) {
+        if (callback != null) {
+            LISTENERS.add(callback);
+        }
+        if (!DOWNLOADING.compareAndSet(false, true)) {
+            return;
+        }
+        final int gen = DOWNLOAD_GEN.incrementAndGet();
         final Context appCtx = ctx.getApplicationContext();
-        cancelDownload();
         DOWNLOAD_EXECUTOR.execute(() -> {
             File tmp = new File(appCtx.getFilesDir(), DICT_TMP_NAME);
             File target = getDictionaryFile(appCtx);
             try {
+                if (gen != DOWNLOAD_GEN.get()) {
+                    postErrorToListeners("Cancelled");
+                    return;
+                }
                 OkHttpClient client = ApiClient.getClient().newBuilder()
                         .connectTimeout(20, TimeUnit.SECONDS)
                         .readTimeout(60, TimeUnit.SECONDS)
@@ -168,14 +200,20 @@ public final class KuromojiDictionaryManager {
                         .build();
                 Call call = client.newCall(req);
                 ACTIVE_CALL.set(call);
+                if (gen != DOWNLOAD_GEN.get()) {
+                    call.cancel();
+                    ACTIVE_CALL.compareAndSet(call, null);
+                    postErrorToListeners("Cancelled");
+                    return;
+                }
                 try (Response resp = call.execute()) {
                     if (!resp.isSuccessful()) {
-                        postError(callback, "HTTP " + resp.code());
+                        postErrorToListeners("HTTP " + resp.code());
                         return;
                     }
                     ResponseBody body = resp.body();
                     if (body == null) {
-                        postError(callback, "Empty response");
+                        postErrorToListeners("Empty response");
                         return;
                     }
                     long total = body.contentLength();
@@ -186,10 +224,10 @@ public final class KuromojiDictionaryManager {
                         byte[] buf = new byte[16 * 1024];
                         int n;
                         while ((n = in.read(buf)) != -1) {
-                            if (call.isCanceled()) {
+                            if (call.isCanceled() || gen != DOWNLOAD_GEN.get()) {
                                 //noinspection ResultOfMethodCallIgnored
                                 tmp.delete();
-                                postError(callback, "Cancelled");
+                                postErrorToListeners("Cancelled");
                                 return;
                             }
                             out.write(buf, 0, n);
@@ -198,7 +236,9 @@ public final class KuromojiDictionaryManager {
                             if (now - lastEmitMs >= 100L || (total > 0 && downloaded >= total)) {
                                 lastEmitMs = now;
                                 long d = downloaded;
-                                MAIN.post(() -> callback.onProgress(d, total));
+                                MAIN.post(() -> {
+                                    for (DownloadCallback l : LISTENERS) l.onProgress(d, total);
+                                });
                             }
                         }
                         out.flush();
@@ -207,36 +247,65 @@ public final class KuromojiDictionaryManager {
                     ACTIVE_CALL.compareAndSet(call, null);
                 }
 
+                if (gen != DOWNLOAD_GEN.get()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    postErrorToListeners("Cancelled");
+                    return;
+                }
+
                 // Verify ZIP integrity before committing
                 try (ZipFile zip = new ZipFile(tmp)) {
                     if (!hasAllRequiredEntries(zip)) {
                         //noinspection ResultOfMethodCallIgnored
                         tmp.delete();
-                        postError(callback, "Downloaded archive is incomplete");
+                        postErrorToListeners("Downloaded archive is incomplete");
                         return;
                     }
                 }
 
-                if (target.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    target.delete();
-                }
-                if (!tmp.renameTo(target)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    tmp.delete();
-                    postError(callback, "Failed to save dictionary file");
-                    return;
+                synchronized (FILE_LOCK) {
+                    if (gen != DOWNLOAD_GEN.get()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                        postErrorToListeners("Cancelled");
+                        return;
+                    }
+                    if (!tmp.renameTo(target)) {
+                        if (target.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            target.delete();
+                        }
+                        if (!tmp.renameTo(target)) {
+                            //noinspection ResultOfMethodCallIgnored
+                            tmp.delete();
+                            postErrorToListeners("Failed to save dictionary file");
+                            return;
+                        }
+                    }
+                    OfflineRomanizer.resetKuromoji();
                 }
 
-                OfflineRomanizer.resetKuromoji();
-                MAIN.post(callback::onSuccess);
+                DOWNLOADING.set(false);
+                MAIN.post(() -> {
+                    for (DownloadCallback l : LISTENERS) l.onSuccess();
+                });
             } catch (Throwable t) {
                 if (tmp.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     tmp.delete();
                 }
-                String msg = t.getMessage();
-                postError(callback, (msg != null && !msg.trim().isEmpty()) ? msg : "Download failed");
+                DOWNLOADING.set(false);
+                if (gen != DOWNLOAD_GEN.get()) {
+                    postErrorToListeners("Cancelled");
+                } else {
+                    String msg = t.getMessage();
+                    postErrorToListeners((msg != null && !msg.trim().isEmpty()) ? msg : "Download failed");
+                }
+            } finally {
+                if (gen == DOWNLOAD_GEN.get()) {
+                    DOWNLOADING.set(false);
+                }
             }
         });
     }
@@ -248,8 +317,11 @@ public final class KuromojiDictionaryManager {
         return true;
     }
 
-    private static void postError(@NonNull DownloadCallback callback, @NonNull String message) {
-        MAIN.post(() -> callback.onError(message));
+    private static void postErrorToListeners(@NonNull String message) {
+        DOWNLOADING.set(false);
+        MAIN.post(() -> {
+            for (DownloadCallback l : LISTENERS) l.onError(message);
+        });
     }
 
     /**

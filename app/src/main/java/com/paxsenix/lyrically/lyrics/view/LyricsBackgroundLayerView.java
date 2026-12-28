@@ -129,11 +129,14 @@ public class LyricsBackgroundLayerView extends View {
         L.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
+                if (detached) return;
                 F.setAlpha(0xFF);
                 if (B != null) {
                     Bitmap pending = B;
                     B = null;
-                    post(() -> setArtwork(pending));
+                    post(() -> {
+                        if (!detached) setArtwork(pending);
+                    });
                 }
                 invalidate();
             }
@@ -316,14 +319,23 @@ public class LyricsBackgroundLayerView extends View {
         super.invalidate();
     }
 
+    private boolean detached = false;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        detached = false;
+    }
+
     @Override
     protected void onDetachedFromWindow() {
+        detached = true;
         super.onDetachedFromWindow();
+        B = null;
         L.cancel();
         M.cancel();
         N.cancel();
         O.cancel();
-        removeCallbacks(null);
         E = null;
         G = null;
         D = null;
@@ -480,6 +492,7 @@ public class LyricsBackgroundLayerView extends View {
                 // here; changing T/U mid-frame caused visible shader/animator resets in
                 // the port. P prevents this guard from firing again.
                 post(() -> {
+                    if (detached) return;
                     setArtwork(A);
                     P = true;
                 });
@@ -558,7 +571,7 @@ public class LyricsBackgroundLayerView extends View {
     }
 
     public void setArtwork(Bitmap bitmap) {
-        if (bitmap == null) bitmap = a0;
+        if (bitmap == null || bitmap.isRecycled()) bitmap = a0;
 
         // If fade-in is active, queue the new bitmap as pending
         if (L.isStarted()) {
@@ -566,7 +579,7 @@ public class LyricsBackgroundLayerView extends View {
                 B = bitmap;
                 return;
             }
-            if (B != null && bitmap.sameAs(B)) return;
+            if (B != null && !B.isRecycled() && bitmap.sameAs(B)) return;
             B = bitmap;
             return;
         }
@@ -574,7 +587,7 @@ public class LyricsBackgroundLayerView extends View {
         // If artwork content is the same but the object is different, no-op like Apple.
         // If bitmap == A, DO NOT early-return: Apple's slow-frame guard calls setArtwork(A)
         // specifically to reset the shader/cache state before setting P=true.
-        if (A != null && bitmap != A && bitmap.sameAs(A)) {
+        if (A != null && !A.isRecycled() && bitmap != A && bitmap.sameAs(A)) {
             if (!M.isStarted() || M.isPaused()) {
                 invalidate();
             }

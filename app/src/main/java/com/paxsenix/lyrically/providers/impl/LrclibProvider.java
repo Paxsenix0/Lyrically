@@ -405,7 +405,15 @@ public class LrclibProvider implements LyricsProvider {
 					if (next == 'n') sb.append('\n');
 					else if (next == 'r') sb.append('\r');
 					else if (next == 't') sb.append('\t');
-					else sb.append(next);
+					else if (next == 'u' && i + 4 < inner.length()) {
+						String hex = inner.substring(i + 1, i + 5);
+						try {
+							sb.append((char) Integer.parseInt(hex, 16));
+							i += 4;
+						} catch (NumberFormatException ignored) {
+							sb.append('u');
+						}
+					} else sb.append(next);
 				} else {
 					sb.append(c);
 				}

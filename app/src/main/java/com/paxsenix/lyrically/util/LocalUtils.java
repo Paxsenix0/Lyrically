@@ -59,22 +59,24 @@ public class LocalUtils {
 		SharedPreferences theme = context.getSharedPreferences("theme", Context.MODE_PRIVATE);
 		boolean onlyWithoutLyrics = theme.contains("showSongsWithoutLyrics");
 		ArrayList<HashMap<String, Object>> songListMap = new ArrayList<>();
-		String[] projection = {
-				MediaStore.Audio.Media._ID,
-				MediaStore.Audio.Media.TITLE,
-				MediaStore.Audio.Media.ARTIST,
-				MediaStore.Audio.Media.ARTIST_ID,
-				MediaStore.Audio.Media.ALBUM,
-				MediaStore.Audio.Media.ALBUM_ARTIST,
-				MediaStore.Audio.Media.DATA,
-				MediaStore.Audio.Media.YEAR,
-				MediaStore.Audio.Media.ALBUM_ID,
-				MediaStore.Audio.Media.MIME_TYPE,
-				MediaStore.Audio.Media.TRACK,
-				MediaStore.Audio.Media.DURATION,
-				MediaStore.Audio.Media.DATE_ADDED,
-				MediaStore.Audio.Media.DATE_MODIFIED
-		};
+		ArrayList<String> projList = new ArrayList<>();
+		projList.add(MediaStore.Audio.Media._ID);
+		projList.add(MediaStore.Audio.Media.TITLE);
+		projList.add(MediaStore.Audio.Media.ARTIST);
+		projList.add(MediaStore.Audio.Media.ARTIST_ID);
+		projList.add(MediaStore.Audio.Media.ALBUM);
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			projList.add(MediaStore.Audio.Media.ALBUM_ARTIST);
+		}
+		projList.add(MediaStore.Audio.Media.DATA);
+		projList.add(MediaStore.Audio.Media.YEAR);
+		projList.add(MediaStore.Audio.Media.ALBUM_ID);
+		projList.add(MediaStore.Audio.Media.MIME_TYPE);
+		projList.add(MediaStore.Audio.Media.TRACK);
+		projList.add(MediaStore.Audio.Media.DURATION);
+		projList.add(MediaStore.Audio.Media.DATE_ADDED);
+		projList.add(MediaStore.Audio.Media.DATE_MODIFIED);
+		String[] projection = projList.toArray(new String[0]);
 		String orderBy = MediaStore.Audio.Media.TITLE + " COLLATE NOCASE";
 		Cursor cursor = context.getContentResolver().query(
 				MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -94,7 +96,9 @@ public class LocalUtils {
 			int artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST);
 			int artistIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST_ID);
 			int albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM);
-			int albumArtistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ARTIST);
+			int albumArtistCol = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+					? cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
+					: -1;
 			int dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA);
 			int yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR);
 			int albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID);
@@ -110,12 +114,13 @@ public class LocalUtils {
 				String artist = cursor.getString(artistCol);
 				String artistId = cursor.getString(artistIdCol);
 				String album = cursor.getString(albumCol);
-				String albumArtist = cursor.getString(albumArtistCol);
+				String albumArtist = albumArtistCol >= 0 ? cursor.getString(albumArtistCol) : null;
 				String data = cursor.getString(dataCol);
 				if (data == null || data.isEmpty()) continue;
 
 				int yearInt = cursor.getInt(yearCol);
 				String year = cursor.getString(yearCol);
+				long albumIdLong = cursor.getLong(albumIdCol);
 				String albumId = cursor.getString(albumIdCol);
 				String mimeType = cursor.getString(mimeTypeCol);
 				String track = cursor.getString(trackCol);
@@ -124,9 +129,12 @@ public class LocalUtils {
 				long dateModifiedLong = cursor.getLong(dateModifiedCol);
 				String dateAdded = cursor.getString(dateAddedCol);
 				String dateModified = cursor.getString(dateModifiedCol);
-				Uri imgUri = ContentUris.appendId(
-						MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon(), songId
-				).appendPath("albumart").build();
+				Uri imgUri = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+						? ContentUris.appendId(
+								MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon(), songId
+						).appendPath("albumart").build()
+						: ContentUris.withAppendedId(
+								Uri.parse("content://media/external/audio/albumart"), albumIdLong);
 
 				if (onlyWithoutLyrics && hasAnyLocalLyrics(context, data)) {
 					continue;

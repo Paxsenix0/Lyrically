@@ -321,6 +321,12 @@ public final class ProviderUtils {
 		return "";
 	}
 
+	public static String httpErrorMessage(int statusCode) {
+		return (statusCode == 404 || statusCode == 204)
+				? "No lyrics found"
+				: "HTTP " + statusCode;
+	}
+
 	private static final class TitleInfo {
 		final String cleanTitle;
 		final boolean explicit;

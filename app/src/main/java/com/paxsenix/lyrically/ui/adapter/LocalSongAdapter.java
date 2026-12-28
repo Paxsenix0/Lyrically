@@ -74,9 +74,11 @@ public class LocalSongAdapter extends RecyclerView.Adapter<LocalSongAdapter.View
 			listener.onSelectionChanged(0);
 		}
 		differ.submitList(next, () -> {
-			// Refresh top/bottom rounded corner backgrounds when list boundaries change
 			int count = getItemCount();
-			if (count > 0) {
+			if (hadSelection && count > 0) {
+				notifyItemRangeChanged(0, count);
+			} else if (count > 0) {
+				// Refresh top/bottom rounded corner backgrounds when list boundaries change
 				notifyItemChanged(0);
 				if (count > 1) notifyItemChanged(count - 1);
 			}

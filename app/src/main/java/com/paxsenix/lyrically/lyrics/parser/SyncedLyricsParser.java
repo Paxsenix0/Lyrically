@@ -260,6 +260,22 @@ public final class SyncedLyricsParser {
 				}
 				word.timed = word.timed && word.startMs >= 0 && word.endMs > word.startMs;
 			}
+			List<SyncedLyricLine.Word> bgWordsList = line.backgroundWords;
+			if (bgWordsList != null) {
+				for (int i = 0; i < bgWordsList.size(); i++) {
+					SyncedLyricLine.Word bw = bgWordsList.get(i);
+					if (bw.startMs < 0) {
+						bw.endMs = -1;
+						bw.timed = false;
+						continue;
+					}
+					if (bw.endMs <= bw.startMs) {
+						long end = (i + 1 < bgWordsList.size()) ? bgWordsList.get(i + 1).startMs : line.endMs;
+						bw.endMs = end > bw.startMs ? end : bw.startMs + 400L;
+					}
+					bw.timed = bw.timed && bw.startMs >= 0 && bw.endMs > bw.startMs;
+				}
+			}
 		}
 		return lines;
 	}
@@ -308,6 +324,9 @@ public final class SyncedLyricsParser {
 			List<SyncedLyricLine.Word> leadWords = null;
 			List<SyncedLyricLine.Word> bgWords = null;
 			StringBuilder pPlainText = new StringBuilder();
+			StringBuilder bgPlainText = new StringBuilder();
+			long curBgBegin = -1L;
+			long curBgEnd = -1L;
 
 			long curSpanBegin = -1L;
 			long curSpanEnd = -1L;
@@ -362,6 +381,9 @@ public final class SyncedLyricsParser {
 						leadWords = new ArrayList<>();
 						bgWords = new ArrayList<>();
 						pPlainText.setLength(0);
+						bgPlainText.setLength(0);
+						curBgBegin = -1L;
+						curBgEnd = -1L;
 					} else if (inP && "span".equals(tag)) {
 						spanDepth++;
 						String role = attrAny(parser, "ttm:role", "role");
@@ -369,6 +391,9 @@ public final class SyncedLyricsParser {
 							inBgSpan = true;
 							bgDepth = spanDepth;
 							inLeafSpan = false;
+							curBgBegin = parseTimeMs(attrAny(parser, "begin"), pBegin);
+							curBgEnd = parseTimeMs(attrAny(parser, "end"), pEnd);
+							bgPlainText.setLength(0);
 						} else {
 							curSpanBegin = parseTimeMs(attrAny(parser, "begin"), pBegin);
 							curSpanEnd = parseTimeMs(attrAny(parser, "end"), pEnd);
@@ -428,6 +453,8 @@ public final class SyncedLyricsParser {
 								}
 								if (spanDepth == 0) {
 									pPlainText.append(txt);
+								} else if (inBgSpan && spanDepth == bgDepth) {
+									bgPlainText.append(txt);
 								}
 							}
 						}
@@ -504,6 +531,17 @@ public final class SyncedLyricsParser {
 							inLeafSpan = false;
 						}
 						if (inBgSpan && spanDepth == bgDepth) {
+							if (bgWords.isEmpty()) {
+								String bgPlain = bgPlainText.toString().trim();
+								if (!bgPlain.isEmpty()) {
+									long bs = curBgBegin >= 0 ? curBgBegin : pBegin;
+									long be = curBgEnd > bs ? curBgEnd : (pEnd > bs ? pEnd : -1L);
+									SyncedLyricLine.Word bw = new SyncedLyricLine.Word(bs, bgPlain);
+									bw.endMs = be;
+									bw.timed = bs >= 0 && be > bs;
+									bgWords.add(bw);
+								}
+							}
 							inBgSpan = false;
 							bgDepth = -1;
 						}
@@ -512,7 +550,7 @@ public final class SyncedLyricsParser {
 						if (leadWords.isEmpty() && pPlainText.toString().trim().length() > 0) {
 							String plain = pPlainText.toString().trim();
 							SyncedLyricLine.Word w = new SyncedLyricLine.Word(pBegin, plain);
-							w.endMs = pEnd > pBegin ? pEnd : (pBegin >= 0 ? pBegin + 4000L : -1L);
+							w.endMs = pEnd > pBegin ? pEnd : -1L;
 							leadWords.add(w);
 						}
 						String text = renderLineText(leadWords);
@@ -521,10 +559,11 @@ public final class SyncedLyricsParser {
 							long start = pBegin;
 							long firstLead = firstWordStart(leadWords, -1L);
 							if (start < 0 && firstLead >= 0) start = firstLead;
+							if (start < 0) start = firstWordStart(bgWords, -1L);
 							long leadEnd = pEnd;
 							long lastLead = lastWordEnd(leadWords, leadEnd);
 							if (lastLead > leadEnd) leadEnd = lastLead;
-							if (start >= 0 && leadEnd <= start) leadEnd = start + 4000L;
+							// Leave missing end <= start so normalizeJsonTiming() can extend to nextStart first.
 
 							SyncedLyricLine line = new SyncedLyricLine(start, leadEnd, text, leadWords);
 							line.key = pKey;
@@ -599,8 +638,7 @@ public final class SyncedLyricsParser {
 					durationEnd = lineStart + duration;
 				}
 				long lineEnd = timedContent
-						? optTimeMs(item, "endtime", "end",
-						durationEnd > lineStart ? durationEnd : (lineStart >= 0 ? lineStart + 4000 : -1))
+						? optTimeMs(item, "endtime", "end", durationEnd > lineStart ? durationEnd : -1)
 						: -1;
 
 				List<SyncedLyricLine.Word> words = parseWordArray(item.opt("text"),
@@ -618,7 +656,6 @@ public final class SyncedLyricsParser {
 					// Keep lineEnd scoped to LEAD words only so leadEndMs() is not polluted by bg vocals.
 					long lastLeadEnd = lastWordEnd(words, lineEnd);
 					if (lastLeadEnd > lineEnd) lineEnd = lastLeadEnd;
-					if (lineEnd <= lineStart) lineEnd = lineStart >= 0 ? lineStart + 4000 : -1;
 				}
 
 				SyncedLyricLine syncedLine = new SyncedLyricLine(lineStart, lineEnd, text, words);
@@ -1064,9 +1101,9 @@ public final class SyncedLyricsParser {
 			}
 			double d = number.doubleValue();
 			if (Double.isNaN(d) || Double.isInfinite(d)) return fallback;
-			// Floating point JSON timestamps: if fractional, definitely seconds -> ms;
-			// if exact integer, treat as ms (matching Apple JSON ms convention).
-			if (Math.abs(d - Math.rint(d)) > 0.000001d) {
+			// Floating point JSON timestamps: if fractional (or small exact float like 12.0s),
+			// convert seconds -> ms; large exact floats (e.g. 12000.0) stay ms.
+			if (Math.abs(d - Math.rint(d)) > 0.000001d || (d > 0d && d < 1000d)) {
 				return Math.round(d * 1000d);
 			}
 			return Math.round(d);

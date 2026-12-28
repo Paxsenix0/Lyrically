@@ -2,9 +2,14 @@ package com.paxsenix.lyrically.ui.sheet;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -72,15 +77,17 @@ public class LocalLyricsEditorBottomSheet extends BottomSheetDialogFragment {
 		binding.editorTitle.setText(title.isEmpty() ? getString(R.string.edit_local_lyrics_text) : title);
 		binding.editorSubtitle.setText(artist);
 
-		Context appCtx = requireContext().getApplicationContext();
-		executor.execute(() -> {
-			String existing = LocalUtils.readSidecarOrEmbeddedLyrics(appCtx, filePath);
-			mainHandler.post(() -> {
-				if (binding != null && isAdded()) {
-					binding.lyricsEditorInput.setText(existing);
-				}
+		if (savedInstanceState == null) {
+			Context appCtx = requireContext().getApplicationContext();
+			executor.execute(() -> {
+				String existing = LocalUtils.readSidecarOrEmbeddedLyrics(appCtx, filePath);
+				mainHandler.post(() -> {
+					if (binding != null && isAdded()) {
+						binding.lyricsEditorInput.setText(existing);
+					}
+				});
 			});
-		});
+		}
 
 		binding.offsetMinus.setOnClickListener(v -> adjustOffset(-500));
 		binding.offsetPlus.setOnClickListener(v -> adjustOffset(500));
@@ -124,7 +131,25 @@ public class LocalLyricsEditorBottomSheet extends BottomSheetDialogFragment {
 	}
 
 	private void saveLocal(boolean embed) {
-		if (binding == null || binding.lyricsEditorInput.getText() == null) return;
+		if (binding == null || binding.lyricsEditorInput.getText() == null || !isAdded()) return;
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			if (!Environment.isExternalStorageManager()) {
+				try {
+					Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+					intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+					startActivity(intent);
+				} catch (Exception e) {
+					Snackbar.make(binding.editorRoot, R.string.storage_permission_unavailable, Snackbar.LENGTH_SHORT).show();
+				}
+				return;
+			}
+		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			if (requireContext().checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+					!= PackageManager.PERMISSION_GRANTED) {
+				Snackbar.make(binding.editorRoot, R.string.storage_permission_unavailable, Snackbar.LENGTH_SHORT).show();
+				return;
+			}
+		}
 		String content = binding.lyricsEditorInput.getText().toString();
 		if (content.trim().isEmpty()) {
 			Snackbar.make(binding.editorRoot, R.string.lyrics_save_failed_message, Snackbar.LENGTH_SHORT).show();

@@ -19,45 +19,67 @@ public final class TranslationCache {
 
     private static final String TAG = "Lyrically-TransCache";
     private static final String CACHE_DIR = "translation_cache";
+    private static final Object LOCK = new Object();
 
     private TranslationCache() {}
 
     @Nullable
     public static String read(@Nullable Context ctx, @NonNull String key) {
         if (ctx == null) return null;
-        File f = fileFor(ctx, key);
-        if (!f.exists()) return null;
-        try (FileInputStream in = new FileInputStream(f)) {
-            byte[] buf = new byte[(int) f.length()];
-            int off = 0, n;
-            while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) {
-                off += n;
+        synchronized (LOCK) {
+            File f = fileFor(ctx, key);
+            if (!f.exists()) return null;
+            try (FileInputStream in = new FileInputStream(f)) {
+                byte[] buf = new byte[(int) f.length()];
+                int off = 0, n;
+                while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) {
+                    off += n;
+                }
+                return new String(buf, 0, off, StandardCharsets.UTF_8);
+            } catch (Throwable t) {
+                Log.w(TAG, "read failed", t);
+                return null;
             }
-            return new String(buf, 0, off, StandardCharsets.UTF_8);
-        } catch (Throwable t) {
-            Log.w(TAG, "read failed", t);
-            return null;
         }
     }
 
     public static void write(@Nullable Context ctx, @NonNull String key, @Nullable String value) {
         if (ctx == null || value == null) return;
-        File f = fileFor(ctx, key);
-        try (FileOutputStream out = new FileOutputStream(f)) {
-            out.write(value.getBytes(StandardCharsets.UTF_8));
-        } catch (Throwable t) {
-            Log.w(TAG, "write failed", t);
+        synchronized (LOCK) {
+            File f = fileFor(ctx, key);
+            File tmp = new File(f.getParentFile(), f.getName() + "." + System.nanoTime() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(value.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            } catch (Throwable t) {
+                Log.w(TAG, "write failed", t);
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return;
+            }
+            if (!tmp.renameTo(f)) {
+                if (f.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+                if (!tmp.renameTo(f)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+            }
         }
     }
 
     public static void clear(@Nullable Context ctx) {
         if (ctx == null) return;
-        File dir = new File(ctx.getCacheDir(), CACHE_DIR);
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        for (File f : files) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
+        synchronized (LOCK) {
+            File dir = new File(ctx.getCacheDir(), CACHE_DIR);
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            for (File f : files) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
         }
     }
 

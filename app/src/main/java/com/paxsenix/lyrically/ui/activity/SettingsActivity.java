@@ -340,32 +340,48 @@ public class SettingsActivity extends AppCompatActivity {
 			return;
 		}
 		refreshJapaneseDictRow(true, -1);
-		KuromojiDictionaryManager.downloadAsync(this, new KuromojiDictionaryManager.DownloadCallback() {
-			@Override
-			public void onProgress(long downloadedBytes, long totalBytes) {
-				if (isDestroyed() || isFinishing() || binding == null) return;
-				int pct = totalBytes > 0 ? (int) Math.min(100L, (downloadedBytes * 100L) / totalBytes) : -1;
-				refreshJapaneseDictRow(true, pct);
-			}
+		KuromojiDictionaryManager.downloadAsync(this, null);
+	}
 
-			@Override
-			public void onSuccess() {
-				if (isDestroyed() || isFinishing() || binding == null) return;
-				refreshJapaneseDictRow(false, 0);
-				Snackbar.make(binding.Coordinator, R.string.ja_dict_download_success, Snackbar.LENGTH_SHORT).show();
-			}
-
-			@Override
-			public void onError(String message) {
-				if (isDestroyed() || isFinishing() || binding == null) return;
-				refreshJapaneseDictRow(false, 0);
-				if (!"Cancelled".equalsIgnoreCase(message)) {
-					Snackbar.make(binding.Coordinator,
-							getString(R.string.ja_dict_download_failed, message),
-							Snackbar.LENGTH_LONG).show();
+	private final KuromojiDictionaryManager.DownloadCallback jaDictListener =
+			new KuromojiDictionaryManager.DownloadCallback() {
+				@Override
+				public void onProgress(long downloadedBytes, long totalBytes) {
+					if (isDestroyed() || isFinishing() || binding == null) return;
+					int pct = totalBytes > 0 ? (int) Math.min(100L, (downloadedBytes * 100L) / totalBytes) : -1;
+					refreshJapaneseDictRow(true, pct);
 				}
-			}
-		});
+
+				@Override
+				public void onSuccess() {
+					if (isDestroyed() || isFinishing() || binding == null) return;
+					refreshJapaneseDictRow(false, 0);
+					Snackbar.make(binding.Coordinator, R.string.ja_dict_download_success, Snackbar.LENGTH_SHORT).show();
+				}
+
+				@Override
+				public void onError(String message) {
+					if (isDestroyed() || isFinishing() || binding == null) return;
+					refreshJapaneseDictRow(false, 0);
+					if (!"Cancelled".equalsIgnoreCase(message)) {
+						Snackbar.make(binding.Coordinator,
+								getString(R.string.ja_dict_download_failed, message),
+								Snackbar.LENGTH_LONG).show();
+					}
+				}
+			};
+
+	@Override
+	protected void onStart() {
+		super.onStart();
+		KuromojiDictionaryManager.addListener(jaDictListener);
+		refreshJapaneseDictRow(KuromojiDictionaryManager.isDownloading(), -1);
+	}
+
+	@Override
+	protected void onStop() {
+		KuromojiDictionaryManager.removeListener(jaDictListener);
+		super.onStop();
 	}
 
 	private void refreshJapaneseDictRow(boolean downloading, int percent) {

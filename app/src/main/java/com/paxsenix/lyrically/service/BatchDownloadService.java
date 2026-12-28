@@ -138,6 +138,10 @@ public class BatchDownloadService extends Service {
 			pendingSongs = new ArrayList<>(songs);
 			pendingOptions = options;
 		}
+		// Reset sticky STATE immediately so a previous cancelled=true doesn't auto-dismiss
+		// the newly opened BatchProgressBottomSheet before onStartCommand() runs.
+		STATE.postValue(new BatchState(true, false, false, "", 0, songs.size(),
+				0, 0, 0, 0, Collections.emptyList(), options));
 		Intent intent = new Intent(context, BatchDownloadService.class).setAction(ACTION_START);
 		try {
 			ContextCompat.startForegroundService(context, intent);
@@ -269,10 +273,16 @@ public class BatchDownloadService extends Service {
 		if (activeOptions.skipExisting && !filePath.isEmpty()) {
 			ioExecutor.execute(() -> {
 				if (cancelled || generation != runGeneration.get()) return;
-				boolean alreadyHasLyrics = LocalUtils.hasAnyLocalLyrics(getApplicationContext(), filePath);
+				boolean alreadyHasLyrics = false;
+				try {
+					alreadyHasLyrics = LocalUtils.hasAnyLocalLyrics(getApplicationContext(), filePath);
+				} catch (Throwable t) {
+					Log.w(TAG, "Error checking existing local lyrics for " + title, t);
+				}
+				final boolean finalHasLyrics = alreadyHasLyrics;
 				mainHandler.post(() -> {
 					if (cancelled || generation != runGeneration.get()) return;
-					if (alreadyHasLyrics) {
+					if (finalHasLyrics) {
 						skippedCount++;
 						successCount++;
 						currentIndex++;
@@ -328,49 +338,55 @@ public class BatchDownloadService extends Service {
 		ioExecutor.execute(() -> {
 			if (cancelled || generation != runGeneration.get()) return;
 
-			String effectiveType = providerType;
-			String effectiveLyrics = lyricsData;
-			String effectiveTtml = ttmlData;
-			if (LyricsProcessor.isAnyFeatureEnabled(appCtx)) {
-				LyricsProcessor.ProcessedResult processed =
-						LyricsProcessor.process(appCtx, providerType, lyricsData, ttmlData);
-				effectiveType = processed.type;
-				effectiveLyrics = processed.lrc;
-				effectiveTtml = processed.ttml;
-			} else if (!AppPreferences.isRomanizationEnabled(appCtx) && effectiveTtml != null) {
-				effectiveTtml = LyricsProcessor.stripTransliterations(effectiveTtml);
-			}
-
-			boolean wantTtml = BatchOptionsBottomSheet.FORMAT_TTML.equals(opts.format);
-			String resolvedTtml = effectiveTtml;
-			if (wantTtml && (resolvedTtml == null || resolvedTtml.trim().isEmpty())
-					&& effectiveLyrics != null && !effectiveLyrics.trim().isEmpty()) {
-				resolvedTtml = LyricsSerializer.buildTtmlFromLrc(effectiveLyrics, effectiveType);
-			}
-			boolean useTtml = wantTtml && resolvedTtml != null && !resolvedTtml.trim().isEmpty();
-			boolean wantTxt = !opts.embed && !useTtml && LyricsFormatUtils.TYPE_UNSYNCED.equals(opts.lyricsType);
-			String content = useTtml ? resolvedTtml : LyricsFormatUtils.convert(effectiveLyrics, effectiveType, opts.lyricsType);
-			if (!useTtml && !wantTxt && !AppPreferences.isIncludeSpeakerLabels(appCtx)) {
-				content = LyricsFormatUtils.stripSpeakerPrefixes(content);
-			}
-			String localPath = LocalUtils.isLocalAudioFilePath(filePath) ? filePath : null;
-
 			boolean ok;
-			if (content == null || content.trim().isEmpty()) {
+			try {
+				String effectiveType = providerType;
+				String effectiveLyrics = lyricsData;
+				String effectiveTtml = ttmlData;
+				if (LyricsProcessor.isAnyFeatureEnabled(appCtx)) {
+					LyricsProcessor.ProcessedResult processed =
+							LyricsProcessor.process(appCtx, providerType, lyricsData, ttmlData);
+					effectiveType = processed.type;
+					effectiveLyrics = processed.lrc;
+					effectiveTtml = processed.ttml;
+				} else if (!AppPreferences.isRomanizationEnabled(appCtx) && effectiveTtml != null) {
+					effectiveTtml = LyricsProcessor.stripTransliterations(effectiveTtml);
+				}
+
+				boolean wantTtml = BatchOptionsBottomSheet.FORMAT_TTML.equals(opts.format);
+				String resolvedTtml = effectiveTtml;
+				if (wantTtml && (resolvedTtml == null || resolvedTtml.trim().isEmpty())
+						&& effectiveLyrics != null && !effectiveLyrics.trim().isEmpty()) {
+					resolvedTtml = LyricsSerializer.buildTtmlFromLrc(effectiveLyrics, effectiveType);
+				}
+				boolean useTtml = wantTtml && resolvedTtml != null && !resolvedTtml.trim().isEmpty();
+				boolean wantTxt = !opts.embed && !useTtml && LyricsFormatUtils.TYPE_UNSYNCED.equals(opts.lyricsType);
+				String content = useTtml ? resolvedTtml : LyricsFormatUtils.convert(effectiveLyrics, effectiveType, opts.lyricsType);
+				if (!useTtml && !wantTxt && !AppPreferences.isIncludeSpeakerLabels(appCtx)) {
+					content = LyricsFormatUtils.stripSpeakerPrefixes(content);
+				}
+				String localPath = LocalUtils.isLocalAudioFilePath(filePath) ? filePath : null;
+
+				if (content == null || content.trim().isEmpty()) {
+					ok = false;
+				} else if (opts.embed) {
+					ok = localPath != null && LocalUtils.embedLyricsInFile(appCtx, localPath, content);
+				} else if (useTtml) {
+					ok = LocalUtils.writeTtmlToFile(appCtx, title, author, content, "Lyrically", localPath);
+				} else if (wantTxt) {
+					ok = LocalUtils.writeTxtToFile(appCtx, title, author, content, "Lyrically", localPath);
+				} else {
+					ok = LocalUtils.writeLrcToFile(appCtx, title, author, content, "Lyrically", localPath);
+				}
+			} catch (Throwable t) {
+				Log.w(TAG, "Batch save failed for " + title, t);
 				ok = false;
-			} else if (opts.embed) {
-				ok = localPath != null && LocalUtils.embedLyricsInFile(appCtx, localPath, content);
-			} else if (useTtml) {
-				ok = LocalUtils.writeTtmlToFile(appCtx, title, author, content, "Lyrically", localPath);
-			} else if (wantTxt) {
-				ok = LocalUtils.writeTxtToFile(appCtx, title, author, content, "Lyrically", localPath);
-			} else {
-				ok = LocalUtils.writeLrcToFile(appCtx, title, author, content, "Lyrically", localPath);
 			}
 
+			final boolean finalOk = ok;
 			mainHandler.post(() -> {
 				if (cancelled || generation != runGeneration.get()) return;
-				if (ok) {
+				if (finalOk) {
 					successCount++;
 				} else {
 					failedCount++;

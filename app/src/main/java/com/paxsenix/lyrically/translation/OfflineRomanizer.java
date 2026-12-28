@@ -199,8 +199,13 @@ public final class OfflineRomanizer {
             String base = primarySubtag(xmlLang);
             String langTag = (base.isEmpty() ? "zh" : base) + "-Latn";
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                Transliterator tr = Transliterator.getInstance(
-                        "Han-Latin; NFD; [:Nonspacing Mark:] Remove; NFC");
+                Transliterator tr;
+                try {
+                    tr = Transliterator.getInstance(
+                            "Han-Latin; NFD; [:Nonspacing Mark:] Remove; NFC");
+                } catch (Throwable ignored) {
+                    return null;
+                }
                 for (List<TimedSpan> spans : allLineSpans) {
                     List<TimedSpan> rLine = new ArrayList<>(spans.size());
                     for (TimedSpan sp : spans) {
@@ -215,7 +220,12 @@ public final class OfflineRomanizer {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Transliterator tr = Transliterator.getInstance("Any-Latin; Latin-ASCII");
+            Transliterator tr;
+            try {
+                tr = Transliterator.getInstance("Any-Latin; Latin-ASCII");
+            } catch (Throwable ignored) {
+                return null;
+            }
             for (List<TimedSpan> spans : allLineSpans) {
                 List<TimedSpan> rLine = new ArrayList<>(spans.size());
                 for (TimedSpan sp : spans) {

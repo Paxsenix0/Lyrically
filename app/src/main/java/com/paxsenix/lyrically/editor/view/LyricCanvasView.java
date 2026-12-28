@@ -253,16 +253,17 @@ public final class LyricCanvasView extends View {
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
         if (line == null || line.syllables.isEmpty()) return;
-        if (syllableRects.isEmpty() && getWidth() > 0) {
+        if (syllableRects.size() != line.syllables.size() && getWidth() > 0) {
             int availableW = Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight());
             layoutSyllables(availableW);
         }
-        if (syllableRects.isEmpty()) return;
+        int renderCount = Math.min(line.syllables.size(), syllableRects.size());
+        if (renderCount == 0) return;
 
         Paint.FontMetrics fm = textPaint.getFontMetrics();
 
         int pillIdx = isSyncTarget ? activeWordIndex : nextTapIndex;
-        if (pillIdx >= 0 && pillIdx < syllableRects.size()) {
+        if (pillIdx >= 0 && pillIdx < renderCount) {
             boolean showPill = !isSyncTarget || line.syllables.get(pillIdx).hasStarted();
             if (showPill) {
                 RectF r = syllableRects.get(pillIdx);
@@ -275,7 +276,7 @@ public final class LyricCanvasView extends View {
             }
         }
 
-        for (int i = 0; i < line.syllables.size(); i++) {
+        for (int i = 0; i < renderCount; i++) {
             SyllableData.Syllable s = line.syllables.get(i);
             RectF r = syllableRects.get(i);
             float textY = r.bottom - fm.descent;

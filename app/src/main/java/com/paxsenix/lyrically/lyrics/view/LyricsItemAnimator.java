@@ -211,8 +211,13 @@ public class LyricsItemAnimator extends SimpleItemAnimator {
 				mChangesList.remove(changes);
 			};
 			if (removalsPending) {
-				RecyclerView.ViewHolder holder = changes.get(0).oldHolder;
-				holder.itemView.postOnAnimationDelayed(changer, maxRemoveDuration);
+				ChangeInfo first = changes.get(0);
+				RecyclerView.ViewHolder holder = first.oldHolder != null ? first.oldHolder : first.newHolder;
+				if (holder != null) {
+					holder.itemView.postOnAnimationDelayed(changer, maxRemoveDuration);
+				} else {
+					changer.run();
+				}
 			} else {
 				changer.run();
 			}
@@ -690,6 +695,7 @@ public class LyricsItemAnimator extends SimpleItemAnimator {
 			ArrayList<ChangeInfo> changes = mChangesList.get(listCount);
 			for (int i = changes.size() - 1; i >= 0; i--) {
 				endChangeAnimationIfNecessary(changes.get(i));
+				changes.remove(i);
 				if (changes.isEmpty()) {
 					mChangesList.remove(changes);
 				}

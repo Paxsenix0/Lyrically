@@ -159,7 +159,7 @@ public class QQProvider implements LyricsProvider {
 
 			@Override
 			public void onHttpError(int statusCode, String bodyStr) {
-				HttpClient.runOnMain(() -> lyricsListener.onLyricsError("No lyrics found", isBatch));
+				HttpClient.runOnMain(() -> lyricsListener.onLyricsError(ProviderUtils.httpErrorMessage(statusCode), isBatch));
 			}
 
 			@Override

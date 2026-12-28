@@ -1395,7 +1395,12 @@ public class SyncedLyricsAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 			bindWords(line, true);
 			hasBackground = !bgBindings.isEmpty();
 			applyFlexPivot(leadFlexbox, mainRtl);
-			applyFlexPivot(bgFlexbox, bgRtl);
+			if (hasBackground) {
+				applyFlexPivot(bgFlexbox, bgRtl);
+			} else if (pendingBgPivotListener != null) {
+				bgFlexbox.removeOnLayoutChangeListener(pendingBgPivotListener);
+				pendingBgPivotListener = null;
+			}
 			if (staticMode && hasBackground) {
 				showBackgroundNow();
 			} else {
@@ -2028,6 +2033,14 @@ public class SyncedLyricsAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
 		void recycle() {
 			cancelTransientAnimations();
+			if (pendingLeadPivotListener != null) {
+				leadFlexbox.removeOnLayoutChangeListener(pendingLeadPivotListener);
+				pendingLeadPivotListener = null;
+			}
+			if (pendingBgPivotListener != null) {
+				bgFlexbox.removeOnLayoutChangeListener(pendingBgPivotListener);
+				pendingBgPivotListener = null;
+			}
 			clearBlurNow();
 			resetWordTransforms(leadWordMap.values(), false);
 			resetWordTransforms(bgWordMap.values(), false);
@@ -3977,18 +3990,28 @@ public class SyncedLyricsAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                   flexbox.setLayoutParams(params);
                 }
 
+                private View.OnLayoutChangeListener pendingLeadPivotListener;
+                private View.OnLayoutChangeListener pendingBgPivotListener;
+
                 private void applyFlexPivot(FullWidthAlphaGradientFlexboxLayout flexbox,
                                             boolean rtl) {
+                  boolean isBg = (flexbox == bgFlexbox);
+                  View.OnLayoutChangeListener oldListener = isBg ? pendingBgPivotListener : pendingLeadPivotListener;
+                  if (oldListener != null) {
+                    flexbox.removeOnLayoutChangeListener(oldListener);
+                    if (isBg) pendingBgPivotListener = null;
+                    else pendingLeadPivotListener = null;
+                  }
                   int width = flexbox.getWidth() > 0
                                   ? flexbox.getWidth()
                                   : flexbox.getMeasuredWidth();
-                  int height = (flexbox == bgFlexbox && backgroundMeasuredHeight > 0)
+                  int height = (isBg && backgroundMeasuredHeight > 0)
                                    ? backgroundMeasuredHeight
                                    : (flexbox.getHeight() > 0
                                           ? flexbox.getHeight()
                                           : flexbox.getMeasuredHeight());
                   if (width <= 0 || height <= 0) {
-                    flexbox.addOnLayoutChangeListener(
+                    View.OnLayoutChangeListener listener =
                         new View.OnLayoutChangeListener() {
                           @Override
                           public void onLayoutChange(
@@ -3996,9 +4019,17 @@ public class SyncedLyricsAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                               int bottom, int oldLeft, int oldTop, int oldRight,
                               int oldBottom) {
                             view.removeOnLayoutChangeListener(this);
+                            if (isBg && pendingBgPivotListener == this) {
+                              pendingBgPivotListener = null;
+                            } else if (!isBg && pendingLeadPivotListener == this) {
+                              pendingLeadPivotListener = null;
+                            }
                             applyFlexPivot(flexbox, rtl);
                           }
-                        });
+                        };
+                    if (isBg) pendingBgPivotListener = listener;
+                    else pendingLeadPivotListener = listener;
+                    flexbox.addOnLayoutChangeListener(listener);
                     return;
                   }
                   flexbox.setPivotY(height);
